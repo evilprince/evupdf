@@ -1,0 +1,142 @@
+# EvuPDF
+
+EvuPDF extracts text, page geometry, and metadata from digital PDFs. The result is a typed Python object with bounding boxes, a file hash, and JSON export. Core extraction works offline after installation. It does not call an AI provider.
+
+```bash
+pip install evupdf
+```
+
+```python
+from evupdf import PDFExtractor
+
+extractor = PDFExtractor()
+result = extractor.extract("sample.pdf")
+
+result.save_json("sample.json")
+print(result.text)
+```
+
+Version 0.1.0 extracts digital PDFs. It detects pages that have little or no native text and reports that OCR may be needed. It does not run OCR, extract tables, extract images, classify documents, or call a language model.
+
+**Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
+
+## Documentation
+
+| Guide | Use it for |
+| --- | --- |
+| [Installation](docs/installation.md) | Python version, `pip install`, and the PyMuPDF license |
+| [Quickstart](docs/quickstart.md) | Extract a file, read pages and blocks, write JSON |
+| [Configuration](docs/configuration.md) | File size, page count, OCR flag, and passwords |
+| [Extraction](docs/extraction.md) | What `extract()` does, coordinates, and warning codes |
+| [Output schema](docs/output-schema.md) | The version `1.0` JSON shape |
+| [Troubleshooting](docs/troubleshooting.md) | Encrypted files, missing text, and limit errors |
+
+## Install
+
+Python 3.10 or newer is required.
+
+```bash
+pip install evupdf
+```
+
+PyMuPDF 1.x is installed with EvuPDF. PyMuPDF is dual-licensed under the AGPL-3.0 or a commercial Artifex license. EvuPDF's own code is MIT. Read `THIRD_PARTY_NOTICES.md` before shipping a product that depends on this package.
+
+Install from a checkout while developing:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+## Quickstart
+
+`extract()` reads one local `.pdf` file:
+
+```python
+from evupdf import PDFExtractor
+
+document = PDFExtractor().extract("invoice.pdf")
+print(document.page_count)
+print(document.pages[0].blocks[0].text)
+print(document.pages[0].blocks[0].bbox)
+document.save_json("invoice.json")
+```
+
+A runnable script is in `examples/basic_extract.py`.
+
+```bash
+python examples/basic_extract.py invoice.pdf
+```
+
+Encrypted PDFs need the user password. The password is used to open the file and is not written into the result:
+
+```python
+document = PDFExtractor().extract("secret.pdf", password="user-password")
+```
+
+Set `preserve_coordinates=False` when bounding boxes are not needed.
+
+## Coordinates
+
+Bounding boxes and page width and height are in PDF points. One point is 1/72 inch. The origin is the top-left of the displayed page, x increases to the right, and y increases downward. Page numbers in the public result are 1-based. `rotation` is the page rotation in degrees.
+
+`reading_order` follows PyMuPDF's content-stream order. EvuPDF does not yet reorder blocks into a layout-normalized reading order.
+
+`source.confidence` is `null` for native text. EvuPDF does not invent a confidence score.
+
+## Limits
+
+`ExtractorConfig` controls how much work extraction will attempt:
+
+```python
+from evupdf import ExtractorConfig, PDFExtractor
+
+extractor = PDFExtractor(
+    ExtractorConfig(
+        max_file_size_bytes=20 * 1024 * 1024,
+        max_page_count=100,
+        ocr_min_text_chars=20,
+    )
+)
+```
+
+The defaults are 50 MB, 500 pages, and a page dimension of 14,400 points (200 inches). A page with fewer than 20 non-whitespace characters is flagged with warning code `ocr_recommended`. That flag is a heuristic, not proof that the page is a scan.
+
+If text extraction fails on one page, earlier and later pages are still returned. The failed page is empty and carries warning code `page_extraction_failed`.
+
+## Errors
+
+| Exception | When it is raised |
+| --- | --- |
+| `FileValidationError` | The path is missing, not a file, or does not end in `.pdf`. |
+| `InvalidPDFError` | The file is empty, has no `%PDF` header, or cannot be parsed. |
+| `EncryptedPDFError` | A password is required and was omitted or rejected. |
+| `PDFTooLargeError` | The file exceeds `max_file_size_bytes`. |
+| `TooManyPagesError` | The document exceeds `max_page_count`. |
+
+All of these inherit from `EvuPDFError`.
+
+## What this version does not do
+
+- OCR, including Tesseract
+- Table extraction
+- Embedded image export
+- AI classification or schema-based structuring
+- A command-line interface and an HTTP API
+
+Those are later milestones. Optional extras such as `evupdf[ocr]` are not published yet, because the features they would install are not implemented.
+
+## Development
+
+```bash
+python -m pip install -e ".[dev]"
+ruff check src tests examples
+ruff format src tests examples
+mypy
+pytest
+```
+
+Tests generate small PDFs at runtime. Do not commit customer documents.
+
+## License
+
+EvuPDF source code is MIT, copyright Shubham Meena. See `LICENSE` and `THIRD_PARTY_NOTICES.md`.
