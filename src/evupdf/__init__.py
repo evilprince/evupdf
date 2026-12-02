@@ -30,7 +30,7 @@ from evupdf.models import (
 try:
     __version__ = version("evupdf")
 except PackageNotFoundError:
-    __version__ = "0.3.0"
+    __version__ = "0.3.1"
 
 __author__ = "Shubham Meena"
 __email__ = "shubham.iit17@gmail.com"

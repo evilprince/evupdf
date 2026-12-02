@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evupdf"
-version = "0.3.0"
+version = "0.3.1"
 description = "Extract digital PDFs and classify auto-parts rows without a schema or a language model."
 readme = "README.md"
 license = "MIT"

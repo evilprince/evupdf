@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-12-02
+
+### Changed
+
+- The appraisal response uses English keys only. Printed text stays in the language on the page, and the German `translation` copy is no longer included.
+
 ## 0.3.0 — 2026-12-02
 
 ### Added

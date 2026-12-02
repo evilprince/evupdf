@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.3.0 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR, export embedded images, or call a language model.
+Version 0.3.1 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR, export embedded images, or call a language model.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -99,7 +99,7 @@ print(parts.lines[0].part_number, parts.lines[0].quantity, parts.lines[0].unit_p
 
 ## Appraisal response
 
-`result.meta` is the `meta.json` shape: vehicle, owner, prices, sales channel, and spare parts. `result.to_json()` stays the raw extraction. Missing values are null or empty. Damage paragraphs are not translated.
+`result.meta` is the `meta.json` shape: vehicle, owner, prices, sales channel, and spare parts. The keys are English. Printed wording stays in the language on the page. `result.to_json()` stays the raw extraction. Missing values are null or empty.
 
 ```python
 document = PDFExtractor().extract("gutachten.pdf").meta

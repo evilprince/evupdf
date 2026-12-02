@@ -154,31 +154,15 @@ class _Payload:
             "hasContradictions": bool(contradictions),
             "contradictions": contradictions,
         }
-        vehicle = self._vehicle("en")
-        owner = self._owner("en")
-        damage = self._damage("en")
-        prices = self._prices(include_repair=True, language="en")
-        channels = self._channels("en")
-        english = self._body(
-            validation, vehicle, owner, damage, prices, channels, self.spare, "en"
-        )
-        german_validation = dict(validation)
-        if validation["dataQuality"] == "partial":
-            german_validation["dataQuality"] = "teilweise"
-        elif validation["dataQuality"] == "complete":
-            german_validation["dataQuality"] = "vollständig"
-        german = self._body(
-            german_validation,
-            self._vehicle("de"),
-            self._owner("de"),
-            self._damage("de"),
-            self._prices(include_repair=False, language="de"),
-            self._channels("de"),
+        return self._body(
+            validation,
+            self._vehicle(),
+            self._owner(),
+            self._damage(),
+            self._prices(),
+            self._channels(),
             self.spare,
-            "de",
         )
-        english["translation"] = {"DE": german}
-        return english
 
     def _body(
         self,
@@ -189,7 +173,6 @@ class _Payload:
         prices: dict[str, Any],
         channels: dict[str, Any],
         spare: list[dict[str, Any]],
-        language: str,
     ) -> dict[str, Any]:
         return {
             "validationMetadata": validation,
@@ -198,7 +181,7 @@ class _Payload:
             "Vin Number": self.vin,
             "Mileage": self.mileage,
             "Year": self.year,
-            "Fuel": self._fuel_label(language),
+            "Fuel": self.fuel,
             "currency": self.currency,
             "totalPrice": self.residual,
             "finalPrice": self.final_price,
@@ -216,14 +199,7 @@ class _Payload:
             "PBCchecklist": [],
         }
 
-    def _fuel_label(self, language: str) -> str:
-        if not self.fuel:
-            return ""
-        if language == "de":
-            return "Otto" if self.fuel == "petrol" else self.fuel
-        return self.fuel
-
-    def _vehicle(self, language: str) -> dict[str, str]:
+    def _vehicle(self) -> dict[str, str]:
         unladen, gross, payload = self.weights
         return {
             "Manufacturer": self.manufacturer,
@@ -231,7 +207,7 @@ class _Payload:
             "Vin Number": self.vin,
             "Mileage": self.mileage,
             "Year": self.year,
-            "Fuel": self._fuel_label(language),
+            "Fuel": self.fuel,
             "modelVariant": self.body,
             "generation": "",
             "hsn": "Not available",
@@ -254,15 +230,13 @@ class _Payload:
             "length": "",
             "width": "",
             "height": "",
-            "vehicleIdentificationConfidence": _vin_confidence(self.contradictions, language),
+            "vehicleIdentificationConfidence": _vin_confidence(self.contradictions),
         }
 
-    def _owner(self, language: str) -> dict[str, str]:
+    def _owner(self) -> dict[str, str]:
         first, last = self.owner
         street, postal, city = self.address
-        country = ""
-        if city:
-            country = "Deutschland" if language == "de" else "Germany"
+        country = "Germany" if city else ""
         return {
             "firstName": first,
             "lastName": last,
@@ -280,11 +254,9 @@ class _Payload:
             "referenceNumber": self.reference,
         }
 
-    def _damage(self, language: str) -> dict[str, Any]:
+    def _damage(self) -> dict[str, Any]:
         place = self.inspection_place
-        if language == "en" and normalize_label(place) == "bei anspruchsteller":
-            place = "At the claimant's premises"
-        severity = "UNBEKANNT" if language == "de" else "UNKNOWN"
+        severity = "UNKNOWN"
         return {
             "isDrivable": self.drivable,
             "inspectionConditions": {
@@ -309,13 +281,13 @@ class _Payload:
             "damageSeverity": severity if self.vin or self.repair is not None else "",
         }
 
-    def _prices(self, *, include_repair: bool, language: str) -> dict[str, Any]:
+    def _prices(self) -> dict[str, Any]:
         prices: dict[str, Any] = {
             "currency": self.currency,
             "residualPrice": self.residual,
             "replacementPrice": self.replacement,
             "vatRate": self.vat_rate,
-            "vatTreatment": _vat_treatment(self.vat_rate, language),
+            "vatTreatment": _vat_treatment(self.vat_rate),
             "residualPriceExlVAT": None,
             "replacementPriceExlVAT": None,
             "totalPrice": self.residual,
@@ -325,13 +297,12 @@ class _Payload:
             "privateHandlerPrice": None,
             "adjustedMarketRange": {"min": None, "max": None},
         }
-        if include_repair:
-            prices["repaircost"] = self.repair
-            prices["repaircostExlVAT"] = self.repair_net
+        prices["repaircost"] = self.repair
+        prices["repaircostExlVAT"] = self.repair_net
         return prices
 
-    def _channels(self, language: str) -> dict[str, Any]:
-        status = self.final_status_de if language == "de" else self.final_status
+    def _channels(self) -> dict[str, Any]:
+        status = self.final_status
         if self.final_price is None and not status:
             final = _channel(None, None, "", "")
         else:
@@ -429,8 +400,9 @@ def _mileage(value: str) -> str:
 
 
 def _fuel(motor: str) -> str:
-    if normalize_label(motor).startswith("otto"):
-        return "petrol"
+    token = motor.split("/")[0].strip()
+    if normalize_label(token) in {"otto", "diesel", "benzin"}:
+        return token
     return ""
 
 
@@ -497,17 +469,15 @@ def _vat_rate(page_text: str, contradictions: list[dict[str, Any]]) -> float | N
     return sorted(found)[0]
 
 
-def _vat_treatment(rate: float | None, language: str) -> str:
+def _vat_treatment(rate: float | None) -> str:
     if rate is None:
         return ""
-    if language == "de":
-        return f"{int(rate)}% MwSt im ausgewiesenen Reparaturbetrag enthalten"
     return f"{int(rate)}% VAT included in the stated repair total"
 
 
-def _vin_confidence(contradictions: list[dict[str, Any]], language: str) -> str:
+def _vin_confidence(contradictions: list[dict[str, Any]]) -> str:
     if any(item["field"] == "Vin Number" for item in contradictions):
-        return "niedrig" if language == "de" else "low"
+        return "low"
     return ""
 
 

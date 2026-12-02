@@ -69,7 +69,7 @@ def test_json_property_matches_meta_shape() -> None:
     assert document["Car Model"] == "Z4 1.8"
     assert document["Vin Number"] == "VSX000093M4138453"
     assert document["Mileage"] == "35800 km"
-    assert document["Fuel"] == "petrol"
+    assert document["Fuel"] == "Otto"
     assert document["prices"]["repaircost"] == 6961.94
     assert document["prices"]["replacementPrice"] == 18260
     assert document["prices"]["residualPrice"] == 14850
@@ -80,8 +80,7 @@ def test_json_property_matches_meta_shape() -> None:
     assert document["spareParts"][0]["dvn"] == "2931"
     assert document["spareParts"][0]["etn"] == "1E0 827 025D"
     assert document["products"] == []
-    assert document["translation"]["DE"]["Fuel"] == "Otto"
-    assert "repaircost" not in document["translation"]["DE"]["prices"]
+    assert "translation" not in document
     assert document["validationMetadata"]["hasContradictions"] is True
     assert "text" not in document
 
@@ -173,10 +172,7 @@ def test_owner_address_dates_weights_and_registration() -> None:
     assert owner["referenceNumber"] == "20012001"
     assert inspection["dateOfIncident"] == "2020-02-01"
     assert inspection["inspectionDate"] == "2020-02-01 14:30"
-    assert inspection["inspectionLocation"] == "At the claimant's premises"
-    assert document["translation"]["DE"]["ownerDetails"]["country"] == "Deutschland"
-    german_place = document["translation"]["DE"]["damageDetails"]["inspectionConditions"]
-    assert german_place["inspectionLocation"] == "Bei Anspruchsteller"
+    assert inspection["inspectionLocation"] == "Bei Anspruchsteller"
     assert document["Year"] == "2019"
     assert vehicle["firstRegistration"] == "2019-05-25"
     assert vehicle["numberOfPreviousOwners"] == "0"
@@ -223,8 +219,6 @@ def test_conflicting_vin_owner_and_year_are_recorded() -> None:
     assert recorded["Year"] == ["2019", "Baujahr 1999"]
     assert recorded["ownerDetails"] == ["Claudia Sommer", "Sommer Lydia"]
     assert document["vehicleDetails"]["vehicleIdentificationConfidence"] == "low"
-    german_vehicle = document["translation"]["DE"]["vehicleDetails"]
-    assert german_vehicle["vehicleIdentificationConfidence"] == "niedrig"
 
 
 def test_two_vat_rates_keep_the_repair_rate() -> None:
@@ -240,9 +234,6 @@ def test_two_vat_rates_keep_the_repair_rate() -> None:
     )
     assert rates == [16, 19]
     assert document["prices"]["vatTreatment"] == "19% VAT included in the stated repair total"
-    assert document["translation"]["DE"]["prices"]["vatTreatment"] == (
-        "19% MwSt im ausgewiesenen Reparaturbetrag enthalten"
-    )
 
 
 @pytest.mark.parametrize(
@@ -301,7 +292,7 @@ def test_spare_part_total_uses_the_printed_line_total() -> None:
     assert spare["quantity"] == 2
     assert spare["unitPrice"] == 13.65
     assert spare["totalPrice"] == 27.3
-    assert document["translation"]["DE"]["spareParts"] == document["spareParts"]
+    assert spare["description"] == "SCHUTZFOLIE TUER L"
 
 
 def test_raw_extraction_json_does_not_include_the_appraisal() -> None:
