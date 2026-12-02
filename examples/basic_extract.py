@@ -21,6 +21,7 @@ def main(argv: list[str]) -> int:
     result = PDFExtractor().extract(source)
     destination = source.with_suffix(".json")
     result.save_json(destination)
+    print(result.data.model_dump_json(indent=2))
     print(result.text)
     print(f"Wrote {destination}")
     return 0

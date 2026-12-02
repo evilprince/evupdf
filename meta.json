@@ -1,0 +1,342 @@
+{
+    "validationMetadata": {
+        "sourceDocument": "",
+        "overallConfidence": 0,
+        "dataQuality": "",
+        "hasContradictions": false,
+        "contradictions": []
+    },
+    "Manufacturer": "",
+    "Car Model": "",
+    "Vin Number": "",
+    "Mileage": "with km",
+    "Year": "",
+    "Fuel": "",
+    "currency": "",
+    "totalPrice": 0,
+    "finalPrice": 0,
+    "handlerPrice": 0,
+    "auctionPrice": 0,
+    "privateHandlerPrice": 0,
+    "adjustedMarketRange": {
+        "min": 0,
+        "max": 0
+    },
+    "vehicleDetails": {
+        "Manufacturer": "",
+        "Car Model": "",
+        "Vin Number": "",
+        "Mileage": "",
+        "Year": "",
+        "Fuel": "",
+        "modelVariant": "",
+        "generation": "",
+        "hsn": "",
+        "tsn": "",
+        "firstRegistration": "",
+        "numberOfPreviousOwners": "",
+        "engine": "",
+        "enginePower": "",
+        "transmission": "",
+        "driveType": "",
+        "bodyType": "",
+        "doors": "",
+        "seats": "",
+        "color": "",
+        "trim": "",
+        "emissionStandard": "",
+        "unladenWeight": "",
+        "grossVehicleWeight": "",
+        "payload": "",
+        "length": "",
+        "width": "",
+        "height": "",
+        "vehicleIdentificationConfidence": ""
+    },
+    "ownerDetails": {
+        "firstName": "",
+        "lastName": "",
+        "company": "",
+        "licensePlate": "",
+        "addressLine1": "",
+        "addressLine2": "",
+        "postalCode": "",
+        "city": "",
+        "country": "",
+        "phone": "",
+        "email": "",
+        "insuranceCompany": "",
+        "claimNumber": "",
+        "referenceNumber": ""
+    },
+    "damageDetails": {
+        "isDrivable": true,
+        "inspectionConditions": {
+            "inspectionLocation": "in English",
+            "inspectionDate": "",
+            "dateOfIncident": "",
+            "vehicleConditionPriorToIncident": "in English",
+            "previousDamage": "in English"
+        },
+        "kickOffArea": "in English",
+        "areaOfDamage": "in English",
+        "majorDamageArea": "in English",
+        "natureOfDamage": "in English",
+        "structuralDamage": "in English",
+        "safetyDamage": "in English",
+        "mechanicalDamage": "in English",
+        "electricalDamage": "in English",
+        "cosmeticDamage": "in English",
+        "consequentialDamage": "in English",
+        "descriptionOfDamageRepairProcedure": "in English",
+        "damagesummary": "in English",
+        "damageSeverity": "in English"
+    },
+    "products": [
+        {
+            "Title": "",
+            "Product Base Category": [
+                ""
+            ],
+            "Tag Category": "",
+            "productCondition": "",
+            "OEM number": "",
+            "Auctionable": true
+        }
+    ],
+    "spareParts": [
+        {
+            "dvn": "",
+            "etn": "",
+            "description": "in English",
+            "quantity": 0,
+            "unitPrice": 0,
+            "totalPrice": 0
+        }
+    ],
+    "prices": {
+        "currency": "",
+        "residualPrice": 0,
+        "replacementPrice": 0,
+        "repaircost": 0,
+        "vatRate": 0,
+        "vatTreatment": "",
+        "residualPriceExlVAT": 0,
+        "replacementPriceExlVAT": 0,
+        "repaircostExlVAT": 0,
+        "totalPrice": 0,
+        "finalPrice": 0,
+        "handlerPrice": 0,
+        "auctionPrice": 0,
+        "privateHandlerPrice": 0,
+        "adjustedMarketRange": {
+            "min": 0,
+            "max": 0
+        }
+    },
+    "salesChannels": {
+        "finalPrice": {
+            "min": 0,
+            "max": 0,
+            "channel": "",
+            "status": ""
+        },
+        "handlerPrice": {
+            "min": 0,
+            "max": 0,
+            "channel": "",
+            "status": ""
+        },
+        "auctionPrice": {
+            "min": 0,
+            "max": 0,
+            "channel": "",
+            "status": ""
+        },
+        "privateHandlerPrice": {
+            "min": 0,
+            "max": 0,
+            "channel": "",
+            "status": ""
+        }
+    },
+    "PBCchecklist": [
+        {
+            "productBaseCategory": "",
+            "tagCategory": "",
+            "status": "",
+            "productCount": 0,
+            "reason": ""
+        }
+    ],
+    "translation": {
+        "DE": {
+            "validationMetadata": {
+                "sourceDocument": "",
+                "overallConfidence": 0,
+                "dataQuality": "",
+                "hasContradictions": false,
+                "contradictions": []
+            },
+            "Manufacturer": "",
+            "Car Model": "",
+            "Vin Number": "",
+            "Mileage": "with km",
+            "Year": "",
+            "Fuel": "",
+            "currency": "",
+            "totalPrice": 0,
+            "finalPrice": 0,
+            "handlerPrice": 0,
+            "auctionPrice": 0,
+            "privateHandlerPrice": 0,
+            "adjustedMarketRange": {
+                "min": 0,
+                "max": 0
+            },
+            "vehicleDetails": {
+                "Manufacturer": "",
+                "Car Model": "",
+                "Vin Number": "",
+                "Mileage": "",
+                "Year": "",
+                "Fuel": "",
+                "modelVariant": "",
+                "generation": "",
+                "hsn": "",
+                "tsn": "",
+                "firstRegistration": "",
+                "numberOfPreviousOwners": "",
+                "engine": "",
+                "enginePower": "",
+                "transmission": "",
+                "driveType": "",
+                "bodyType": "",
+                "doors": "",
+                "seats": "",
+                "color": "",
+                "trim": "",
+                "emissionStandard": "",
+                "unladenWeight": "",
+                "grossVehicleWeight": "",
+                "payload": "",
+                "length": "",
+                "width": "",
+                "height": "",
+                "vehicleIdentificationConfidence": ""
+            },
+            "ownerDetails": {
+                "firstName": "",
+                "lastName": "",
+                "company": "",
+                "licensePlate": "",
+                "addressLine1": "",
+                "addressLine2": "",
+                "postalCode": "",
+                "city": "",
+                "country": "",
+                "phone": "",
+                "email": "",
+                "insuranceCompany": "",
+                "claimNumber": "",
+                "referenceNumber": ""
+            },
+            "damageDetails": {
+                "isDrivable": true,
+                "inspectionConditions": {
+                    "inspectionLocation": "",
+                    "inspectionDate": "",
+                    "dateOfIncident": "",
+                    "vehicleConditionPriorToIncident": "",
+                    "previousDamage": ""
+                },
+                "kickOffArea": "",
+                "areaOfDamage": "",
+                "majorDamageArea": "",
+                "natureOfDamage": "",
+                "structuralDamage": "",
+                "safetyDamage": "",
+                "mechanicalDamage": "",
+                "electricalDamage": "",
+                "cosmeticDamage": "",
+                "consequentialDamage": "",
+                "descriptionOfDamageRepairProcedure": "",
+                "damagesummary": "",
+                "damageSeverity": ""
+            },
+            "products": [
+                {
+                    "Title": "",
+                    "Product Base Category": [
+                        ""
+                    ],
+                    "Tag Category": "",
+                    "productCondition": ""
+                }
+            ],
+            "spareParts": [
+                {
+                    "dvn": "",
+                    "etn": "",
+                    "description": "",
+                    "quantity": 0,
+                    "unitPrice": 0,
+                    "totalPrice": 0
+                }
+            ],
+            "prices": {
+                "currency": "",
+                "residualPrice": 0,
+                "replacementPrice": 0,
+                "vatRate": 0,
+                "vatTreatment": "",
+                "residualPriceExlVAT": 0,
+                "replacementPriceExlVAT": 0,
+                "totalPrice": 0,
+                "finalPrice": 0,
+                "handlerPrice": 0,
+                "auctionPrice": 0,
+                "privateHandlerPrice": 0,
+                "adjustedMarketRange": {
+                    "min": 0,
+                    "max": 0
+                }
+            },
+            "salesChannels": {
+                "finalPrice": {
+                    "min": 0,
+                    "max": 0,
+                    "channel": "",
+                    "status": "in german language"
+                },
+                "handlerPrice": {
+                    "min": 0,
+                    "max": 0,
+                    "channel": "",
+                    "status": "in german language"
+                },
+                "auctionPrice": {
+                    "min": 0,
+                    "max": 0,
+                    "channel": "",
+                    "status": "in german language"
+                },
+                "privateHandlerPrice": {
+                    "min": 0,
+                    "max": 0,
+                    "channel": "",
+                    "status": "in german language"
+                }
+            },
+            "PBCchecklist": [
+                {
+                    "productBaseCategory": "",
+                    "tagCategory": "",
+                    "status": "",
+                    "productCount": 0,
+                    "reason": ""
+                }
+            ]
+        }
+    }
+}

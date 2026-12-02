@@ -24,6 +24,19 @@ Values are PDF points on the displayed page, after rotation:
 
 `reading_order` is the order PyMuPDF returned the blocks. It is not a column-aware reading order.
 
+## Structured data
+
+`result.data` is built from word positions. EvuPDF does not need a schema, a field dictionary, or a language model.
+
+- Words on the same line with a wide gap become one key-value pair. The left text is the key and the right text is the value. A colon is accepted too, and a blank value is `null`.
+- Several short labels stacked in two columns stay key-value pairs: `Name` beside `Ada` is `"Name": "Ada"`.
+- A region with three or more aligned columns becomes one array in `data.tables`. The first row supplies the keys.
+- A two-column region becomes a table when the first row is a heading and the rows beneath it are numbers, such as `Description` / `Amount` over `Laptop` / `80000`.
+- Ruling lines also mark a table. Words inside that box are not copied into `fields`.
+- A normal sentence stays in the page blocks. It is not given a made-up key.
+
+The same tables are stored on `page.tables` with page number, id, and bounding box. Raw blocks remain in `page.blocks`.
+
 ## OCR recommendation
 
 `ocr_recommended` is true when the page's extracted text has fewer non-whitespace characters than `ocr_min_text_chars`. Image-only and blank pages are flagged. A page of real text that happens to be very short is flagged too. The warning code is `ocr_recommended`. This version does not call Tesseract or any other OCR engine.
@@ -36,5 +49,6 @@ Values are PDF points on the displayed page, after rotation:
 | `page_extraction_failed` | Geometry or text for that page could not be read. |
 | `page_dimension_exceeded` | The page is larger than `max_page_dimension_points`. Text was not extracted. |
 | `metadata_unavailable` | The document information dictionary could not be read. |
+| `table_extraction_failed` | Table detection failed on that page. Fields and blocks are still returned. |
 
 Warnings are objects with `code`, `message`, and an optional `page_number`.

@@ -2,7 +2,13 @@ from __future__ import annotations
 
 import pymupdf
 import pytest
-from tests.pdf_factory import write_image_only_pdf, write_pdf
+from tests.pdf_factory import (
+    write_image_only_pdf,
+    write_invoice_pdf,
+    write_layout_pdf,
+    write_parts_invoice_pdf,
+    write_pdf,
+)
 
 from evupdf import PDFExtractor
 from evupdf.config import ExtractorConfig
@@ -77,6 +83,54 @@ def test_extracts_text_metadata_and_coordinates(tmp_path) -> None:
     restored = ExtractionResult.model_validate_json(result.to_json())
     assert restored == result
     assert not any(warning.code == "ocr_recommended" for warning in result.warnings)
+
+
+def test_fields_are_key_value_pairs_and_tables_are_arrays(tmp_path) -> None:
+    path = write_invoice_pdf(tmp_path / "invoice.pdf")
+
+    result = PDFExtractor().extract(path)
+    payload = result.to_dict()["data"]
+
+    assert payload["fields"] == {"Invoice Number": "INV-001", "Currency": "INR"}
+    assert payload["tables"] == [
+        [
+            {"Item": "Laptop", "Qty": "2", "Amount": "80000"},
+            {"Item": "Mouse", "Qty": "1", "Amount": "500"},
+        ]
+    ]
+    assert "text" not in payload
+    assert result.pages[0].tables[0].table_id == "p1_t0"
+    assert result.pages[0].tables[0].page_number == 1
+
+
+def test_layout_pairs_and_borderless_columns_need_no_schema(tmp_path) -> None:
+    path = write_layout_pdf(tmp_path / "layout.pdf")
+
+    result = PDFExtractor().extract(path)
+
+    assert result.data.fields == {"Name": "Ada", "City": "Pune"}
+    assert "This is a normal sentence with ordinary word spacing." not in result.data.fields
+    assert result.data.tables == [
+        [
+            {"Item": "Laptop", "Qty": "2", "Amount": "80000"},
+            {"Item": "Mouse", "Qty": "1", "Amount": "500"},
+        ]
+    ]
+
+
+def test_parts_invoice_is_classified_without_a_schema(tmp_path) -> None:
+    path = write_parts_invoice_pdf(tmp_path / "parts.pdf")
+
+    parts = PDFExtractor().extract(path).parts
+
+    assert parts.document_type == "parts_invoice"
+    assert parts.header["invoice_number"] == "INV-9"
+    assert parts.unmapped["Counter"] == "Front desk"
+    assert parts.lines[0].part_number == "90915-YZZE1"
+    assert parts.lines[0].description == "Oil Filter"
+    assert parts.lines[0].quantity == 4
+    assert parts.lines[0].unit_price == 850
+    assert parts.lines[0].extra["Bin"] == "A1"
 
 
 def test_extract_is_deterministic(tmp_path) -> None:

@@ -53,3 +53,99 @@ def write_image_only_pdf(path: Path) -> Path:
     finally:
         document.close()
     return path
+
+
+def write_invoice_pdf(path: Path) -> Path:
+    """Write a digital invoice with label/value lines and a ruled table."""
+
+    document = pymupdf.open()
+    try:
+        page = document.new_page()
+        page.insert_text((72, 72), "Invoice Number: INV-001")
+        page.insert_text((72, 96), "Currency: INR")
+        headers = ["Item", "Qty", "Amount"]
+        body = [["Laptop", "2", "80000"], ["Mouse", "1", "500"]]
+        x0, y0 = 72.0, 140.0
+        widths = [160.0, 70.0, 90.0]
+        row_height = 22.0
+        rows = [headers, *body]
+        shape = page.new_shape()
+        total_width = sum(widths)
+        for index in range(len(rows) + 1):
+            y = y0 + index * row_height
+            shape.draw_line((x0, y), (x0 + total_width, y))
+        x = x0
+        for width in [*widths, 0.0]:
+            shape.draw_line((x, y0), (x, y0 + row_height * len(rows)))
+            x += width
+        shape.finish(color=(0, 0, 0), width=0.6)
+        shape.commit()
+        for row_index, row in enumerate(rows):
+            x = x0
+            for column, cell in enumerate(row):
+                page.insert_text((x + 4, y0 + row_index * row_height + 15), cell, fontsize=10)
+                x += widths[column]
+        document.save(path)
+    finally:
+        document.close()
+    return path
+
+
+def write_layout_pdf(path: Path) -> Path:
+    """Write pairs without colons and a borderless three-column table."""
+
+    document = pymupdf.open()
+    try:
+        page = document.new_page()
+        page.insert_text((72, 72), "This is a normal sentence with ordinary word spacing.")
+        page.insert_text((72, 110), "Name")
+        page.insert_text((300, 110), "Ada")
+        page.insert_text((72, 134), "City")
+        page.insert_text((300, 134), "Pune")
+        rows = [("Item", "Qty", "Amount"), ("Laptop", "2", "80000"), ("Mouse", "1", "500")]
+        columns = (72, 220, 340)
+        y = 200.0
+        for row in rows:
+            for index, cell in enumerate(row):
+                page.insert_text((columns[index], y), cell, fontsize=11)
+            y += 22
+        document.save(path)
+    finally:
+        document.close()
+    return path
+
+
+def write_parts_invoice_pdf(path: Path) -> Path:
+    """Write a small auto-parts invoice with a ruled line table."""
+
+    document = pymupdf.open()
+    try:
+        page = document.new_page()
+        page.insert_text((72, 72), "Invoice Number: INV-9")
+        page.insert_text((72, 96), "Counter: Front desk")
+        headers = ["Part No", "Description", "Qty", "MRP", "Bin"]
+        body = [["90915-YZZE1", "Oil Filter", "4", "850", "A1"]]
+        x0, y0 = 72.0, 140.0
+        widths = [110.0, 120.0, 40.0, 50.0, 40.0]
+        row_height = 22.0
+        rows = [headers, *body]
+        shape = page.new_shape()
+        total_width = sum(widths)
+        for index in range(len(rows) + 1):
+            y = y0 + index * row_height
+            shape.draw_line((x0, y), (x0 + total_width, y))
+        x = x0
+        for width in [*widths, 0.0]:
+            shape.draw_line((x, y0), (x, y0 + row_height * len(rows)))
+            x += width
+        shape.finish(color=(0, 0, 0), width=0.6)
+        shape.commit()
+        for row_index, row in enumerate(rows):
+            x = x0
+            for column, cell in enumerate(row):
+                page.insert_text((x + 3, y0 + row_index * row_height + 15), cell, fontsize=9)
+                x += widths[column]
+        document.save(path)
+    finally:
+        document.close()
+    return path

@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from evupdf.exceptions import FileValidationError
 from evupdf.models.document import DocumentMetadata
 from evupdf.models.page import Page
+from evupdf.models.parts import PartsDocument
+from evupdf.models.structured import StructuredData
 
 SCHEMA_VERSION: Literal["1.0"] = "1.0"
 
@@ -41,6 +43,8 @@ class ExtractionResult(BaseModel):
     page_count: int = Field(ge=0)
     metadata: DocumentMetadata
     pages: list[Page]
+    data: StructuredData = Field(default_factory=StructuredData)
+    parts: PartsDocument = Field(default_factory=PartsDocument)
     warnings: list[ExtractionWarning] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -60,6 +64,19 @@ class ExtractionResult(BaseModel):
         """Non-empty page text joined by a blank line. This is not included in the JSON."""
 
         return "\n\n".join(page.text for page in self.pages if page.text)
+
+    @property
+    def meta(self) -> dict[str, Any]:
+        """Appraisal values in the meta.json shape.
+
+        ``to_json()`` still returns the raw extraction document. This property
+        is a separate response: vehicle, owner, prices, and spare parts.
+        Missing values are null or empty.
+        """
+
+        from evupdf.schema.meta import build_meta_document
+
+        return build_meta_document(self)
 
     def to_dict(self) -> dict[str, Any]:
         """Return JSON-compatible data for this result."""

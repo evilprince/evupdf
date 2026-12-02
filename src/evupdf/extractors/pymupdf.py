@@ -11,12 +11,17 @@ from typing import Any
 
 import pymupdf
 
+from evupdf.classify.autoparts import classify_parts
 from evupdf.config import ExtractorConfig
 from evupdf.exceptions import EncryptedPDFError, InvalidPDFError, TooManyPagesError
 from evupdf.models.block import BlockSource, TextBlock
 from evupdf.models.document import DocumentMetadata
 from evupdf.models.extraction import ExtractionResult, ExtractionWarning
 from evupdf.models.page import Page
+from evupdf.models.table import ExtractedTable
+from evupdf.structure.assemble import build_structured_data
+from evupdf.structure.layout import Word, analyze_layout
+from evupdf.structure.tables import table_from_grid
 from evupdf.utils.dates import normalize_pdf_date
 from evupdf.utils.hashing import sha256_file
 
@@ -81,8 +86,9 @@ def _extract_open_document(
 
     metadata, warnings = _read_metadata(document)
     pages: list[Page] = []
+    pairs: list[tuple[str, str | None]] = []
     for index in range(page_count):
-        page, page_warnings = _extract_page(
+        page, page_warnings, page_pairs = _extract_page(
             document[index],
             page_number=index + 1,
             config=config,
@@ -90,7 +96,9 @@ def _extract_open_document(
         )
         pages.append(page)
         warnings.extend(page_warnings)
+        pairs.extend(page_pairs)
 
+    data = build_structured_data(pages, pairs)
     return ExtractionResult(
         document_id=file_hash[:16],
         file_name=path.name,
@@ -98,6 +106,8 @@ def _extract_open_document(
         page_count=len(pages),
         metadata=metadata,
         pages=pages,
+        data=data,
+        parts=classify_parts(data, page_text="\n".join(page.text for page in pages)),
         warnings=warnings,
     )
 
@@ -138,7 +148,7 @@ def _extract_page(
     page_number: int,
     config: ExtractorConfig,
     preserve_coordinates: bool,
-) -> tuple[Page, list[ExtractionWarning]]:
+) -> tuple[Page, list[ExtractionWarning], list[tuple[str, str | None]]]:
     warnings: list[ExtractionWarning] = []
     try:
         width = round(float(page.rect.width), 2)
@@ -162,6 +172,7 @@ def _extract_page(
                 blocks=[],
             ),
             warnings,
+            [],
         )
 
     if width > config.max_page_dimension_points or height > config.max_page_dimension_points:
@@ -186,6 +197,7 @@ def _extract_page(
                 blocks=[],
             ),
             warnings,
+            [],
         )
 
     try:
@@ -203,6 +215,47 @@ def _extract_page(
             )
         )
         blocks = []
+
+    try:
+        tables = _page_tables(
+            page,
+            page_number=page_number,
+            preserve_coordinates=preserve_coordinates,
+        )
+    except Exception as exc:
+        warnings.append(
+            ExtractionWarning(
+                code="table_extraction_failed",
+                message=f"Page {page_number} tables could not be read: {exc}",
+                page_number=page_number,
+            )
+        )
+        tables = []
+
+    words: list[Word] = []
+    text_failed = any(warning.code == "page_extraction_failed" for warning in warnings)
+    if not text_failed:
+        try:
+            words = _page_words(page)
+        except Exception as exc:
+            warnings.append(
+                ExtractionWarning(
+                    code="page_extraction_failed",
+                    message=f"Page {page_number} word positions could not be read: {exc}",
+                    page_number=page_number,
+                )
+            )
+
+    pairs, aligned = analyze_layout(
+        words,
+        page_number=page_number,
+        excluded_bboxes=[table.bbox for table in tables if table.bbox is not None],
+        preserve_coordinates=preserve_coordinates,
+        table_index_start=len(tables),
+    )
+    tables = [*tables, *aligned]
+    if not preserve_coordinates:
+        tables = [table.model_copy(update={"bbox": None}) for table in tables]
 
     extraction_failed = any(warning.code == "page_extraction_failed" for warning in warnings)
     text = "\n".join(block.text for block in blocks)
@@ -227,9 +280,59 @@ def _extract_page(
             rotation=rotation,
             ocr_recommended=ocr_recommended,
             blocks=blocks,
+            tables=tables,
         ),
         warnings,
+        pairs,
     )
+
+
+def _page_words(page: Any) -> list[Word]:
+    raw_words = page.get_text("words") or []
+    words: list[Word] = []
+    for item in raw_words:
+        if not isinstance(item, (list, tuple)) or len(item) < 5:
+            continue
+        x0, y0, x1, y1, text = item[:5]
+        cleaned = str(text).strip()
+        if not cleaned:
+            continue
+        words.append(Word(float(x0), float(y0), float(x1), float(y1), cleaned))
+    return words
+
+
+def _page_tables(
+    page: Any,
+    *,
+    page_number: int,
+    preserve_coordinates: bool,
+) -> list[ExtractedTable]:
+    # use_layout stays off so table detection does not require the separate
+    # PyMuPDF layout package. Ruled lines are enough for this pass.
+    found = page.find_tables(use_layout=False)
+    detected = list(getattr(found, "tables", None) or [])
+    tables: list[ExtractedTable] = []
+    for raw in detected:
+        grid = raw.extract()
+        if not isinstance(grid, list):
+            continue
+        header = getattr(raw, "header", None)
+        names = [str(name) for name in (getattr(header, "names", None) or [])]
+        header_in_grid = not bool(getattr(header, "external", False))
+        # Keep the box for now so words inside a ruled table are not also
+        # turned into fields. The caller clears it when coordinates are off.
+        bbox = _bbox(getattr(raw, "bbox", None))
+        table = table_from_grid(
+            table_id=f"p{page_number}_t{len(tables)}",
+            page_number=page_number,
+            bbox=bbox,
+            columns=names,
+            grid=grid,
+            header_in_grid=header_in_grid,
+        )
+        if table is not None:
+            tables.append(table)
+    return tables
 
 
 def _text_blocks(

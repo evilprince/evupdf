@@ -24,7 +24,7 @@ The file is larger than `max_file_size_bytes`, or it has more pages than `max_pa
 
 ## Text is missing on a page
 
-Check `page.ocr_recommended` and warnings with code `ocr_recommended`. Scanned pages and pages that are only images have no native text in this version. OCR is not included in 0.1.0.
+Check `page.ocr_recommended` and warnings with code `ocr_recommended`. Scanned pages and pages that are only images have no native text in this version. OCR is not included in 0.3.0.
 
 If the warning code is `page_extraction_failed`, the message names the page PyMuPDF could not read. Other pages are still present.
 
@@ -32,6 +32,8 @@ If the warning code is `page_extraction_failed`, the message names the page PyMu
 
 EvuPDF uses PyMuPDF's displayed-page coordinates: top-left origin, y downward, units in points, after rotation. Tools that report a bottom-left PDF user space will not match these numbers directly.
 
-## `tables` is empty
+## `data.fields` or `data.tables` is empty
 
-Table extraction is not part of this version. Text that visually belongs to a table is still returned as text blocks.
+`fields` includes a label beside a value, either with a colon or with a wide gap. A normal sentence stays in the page blocks.
+
+`tables` includes ruled tables, regions with three or more aligned columns, and a heading row above numeric values. A scanned page has no native text, so both collections stay empty and the page warning is `ocr_recommended`. The result does not substitute `{ "text": "" }` for the missing structure.

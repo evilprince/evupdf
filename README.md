@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.1.0 extracts digital PDFs. It detects pages that have little or no native text and reports that OCR may be needed. It does not run OCR, extract tables, extract images, classify documents, or call a language model.
+Version 0.3.0 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR, export embedded images, or call a language model.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -30,6 +30,7 @@ Version 0.1.0 extracts digital PDFs. It detects pages that have little or no nat
 | [Extraction](docs/extraction.md) | What `extract()` does, coordinates, and warning codes |
 | [Output schema](docs/output-schema.md) | The version `1.0` JSON shape |
 | [Troubleshooting](docs/troubleshooting.md) | Encrypted files, missing text, and limit errors |
+| [Auto parts](docs/autoparts.md) | Parts invoices and lists, canonical fields, and unmapped columns |
 
 ## Install
 
@@ -59,6 +60,49 @@ print(document.page_count)
 print(document.pages[0].blocks[0].text)
 print(document.pages[0].blocks[0].bbox)
 document.save_json("invoice.json")
+print(document.data.fields)
+print(document.data.tables)
+```
+
+`data.fields` is an object of label/value pairs taken from the text on the page. `data.tables` is an array with one array of row objects per table. The keys are the words printed in the document, not names supplied in advance:
+
+```json
+{
+  "fields": {
+    "Invoice Number": "INV-001",
+    "Currency": "INR"
+  },
+  "tables": [
+    [
+      {"Item": "Laptop", "Qty": "2", "Amount": "80000"},
+      {"Item": "Mouse", "Qty": "1", "Amount": "500"}
+    ]
+  ]
+}
+```
+
+A scanned page has no native text, so both collections stay empty and the page is flagged `ocr_recommended`. EvuPDF does not fill them with a `{ "text": "" }` placeholder.
+
+## Auto parts
+
+Parts invoices and lists are classified from those labels. No schema and no language model are required.
+
+```python
+parts = PDFExtractor().extract("parts-invoice.pdf").parts
+print(parts.document_type)
+print(parts.lines[0].part_number, parts.lines[0].quantity, parts.lines[0].unit_price)
+```
+
+`Part No`, `P/N`, `Article`, and `Item Code` become `part_number`. `Qty` becomes `quantity`. `MRP` and `Rate` become `unit_price`. A column that is not in the vocabulary stays in `line.extra` under the printed header. A value that does not fit the field, such as `Qty: as required`, stays `null` and the original text is kept in `extra`.
+
+`document_type` is `parts_invoice` when a parts row has a price, `parts_list` when it does not, and `unknown` when no parts row was found. Details are in [docs/autoparts.md](docs/autoparts.md).
+
+## Appraisal response
+
+`result.meta` is the `meta.json` shape: vehicle, owner, prices, sales channel, and spare parts. `result.to_json()` stays the raw extraction. Missing values are null or empty. Damage paragraphs are not translated.
+
+```python
+document = PDFExtractor().extract("gutachten.pdf").meta
 ```
 
 A runnable script is in `examples/basic_extract.py`.
@@ -118,9 +162,9 @@ All of these inherit from `EvuPDFError`.
 ## What this version does not do
 
 - OCR, including Tesseract
-- Table extraction
+- Tables whose columns neither line up nor have ruling lines
 - Embedded image export
-- AI classification or schema-based structuring
+- AI classification or a caller-supplied JSON Schema
 - A command-line interface and an HTTP API
 
 Those are later milestones. Optional extras such as `evupdf[ocr]` are not published yet, because the features they would install are not implemented.

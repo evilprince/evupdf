@@ -45,13 +45,33 @@ Raw extraction uses schema version `1.0`. `ExtractionResult` validates every res
           }
         }
       ],
-      "tables": []
+      "tables": [
+        {
+          "table_id": "p1_t0",
+          "page_number": 1,
+          "bbox": [40.0, 160.0, 400.0, 240.0],
+          "columns": ["Item", "Qty", "Amount"],
+          "rows": [
+            {"Item": "Laptop", "Qty": "2", "Amount": "80000"}
+          ]
+        }
+      ]
     }
   ],
+  "data": {
+    "fields": {
+      "Invoice Number": "INV-001"
+    },
+    "tables": [
+      [
+        {"Item": "Laptop", "Qty": "2", "Amount": "80000"}
+      ]
+    ]
+  },
   "warnings": []
 }
 ```
 
-`tables` is always an empty list in 0.1.0. The key is reserved for a later table model.
+`data.fields` is a key-value object. `data.tables` is an array of tables, and each table is an array of row objects. A cell or a label with no value is `null`. There is no `data.text` field.
 
 Missing metadata is `null`. A date that EvuPDF cannot parse is kept as the original string instead of being dropped or guessed.

@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from evupdf.models.block import TextBlock
+from evupdf.models.table import ExtractedTable
 
 
 class Page(BaseModel):
     """One page of raw extraction.
 
     Page numbers are 1-based. ``width`` and ``height`` are the displayed page
-    size in PDF points after rotation. ``tables`` is reserved and empty until
-    table extraction exists.
+    size in PDF points after rotation. ``tables`` holds ruled tables found on
+    this page. Each table's ``rows`` value is an array of objects.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -26,7 +27,7 @@ class Page(BaseModel):
     extraction_method: Literal["pymupdf"] = "pymupdf"
     ocr_recommended: bool
     blocks: list[TextBlock] = Field(default_factory=list)
-    tables: list[Any] = Field(default_factory=list)
+    tables: list[ExtractedTable] = Field(default_factory=list)
 
     @property
     def text(self) -> str:

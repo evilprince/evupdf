@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evupdf"
-version = "0.1.0"
-description = "Extract text, layout, and metadata from digital PDFs into typed JSON."
+version = "0.3.0"
+description = "Extract digital PDFs and classify auto-parts rows without a schema or a language model."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Shubham Meena", email = "shubham.iit17@gmail.com" }]
 maintainers = [{ name = "Shubham Meena", email = "shubham.iit17@gmail.com" }]
-keywords = ["pdf", "extraction", "pymupdf", "document", "text"]
+keywords = ["pdf", "extraction", "pymupdf", "autoparts", "invoice"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

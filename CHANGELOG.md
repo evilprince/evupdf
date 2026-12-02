@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 — 2026-12-02
+
+### Added
+
+- `ExtractionResult.meta` returns the appraisal document in the `meta.json` shape.
+- Printed labels fill the vehicle, owner, price, and spare-part keys. Unstated values stay empty.
+- A residual price in the stated band sets `salesChannels.finalPrice`. Handler, auction, and private prices stay empty.
+
+## 0.2.1 — 2026-12-02
+
+### Fixed
+
+- The README, installation guide, troubleshooting guide, and third-party notice name this release. The published 0.2.0 README still introduced the package as 0.1.0.
+
+## 0.2.0 — 2026-12-02
+
+### Added
+
+- Auto-parts classification on `result.parts`, using printed headers and value patterns.
+- Parts rows map to `part_number`, `description`, `quantity`, `unit_price`, and related fields.
+- Unrecognized columns and header labels are kept instead of being guessed.
+- `document_type` is `parts_invoice`, `parts_list`, or `unknown`.
+
 ## 0.1.0 — 2026-12-01
 
 First usable release. Digital PDFs can be extracted offline, without an API key.
@@ -14,3 +37,5 @@ First usable release. Digital PDFs can be extracted offline, without an API key.
 - Typed errors for a missing file, a bad extension, a malformed PDF, an encrypted PDF, and documents over those limits.
 - A password can unlock an encrypted PDF and is not copied into the result.
 - Package author is Shubham Meena (`evaevilp`, shubham.iit17@gmail.com).
+- `data.fields` holds label/value pairs found from a colon or a wide gap. No schema is required.
+- `data.tables` holds ruled tables, aligned columns, and a heading over numeric rows as arrays of objects.
