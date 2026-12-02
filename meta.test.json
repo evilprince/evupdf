@@ -1,0 +1,844 @@
+{
+    "validationMetadata": {
+        "sourceDocument": "gutachten1 .pdf",
+        "overallConfidence": null,
+        "dataQuality": "partial",
+        "hasContradictions": true,
+        "contradictions": [
+            {
+                "field": "Vin Number",
+                "values": [
+                    "VSX000093M4138453 (cover, invoice, technical data)",
+                    "JF1BF7BL0EJ027200 (Audatex calculation)"
+                ]
+            },
+            {
+                "field": "Year",
+                "values": [
+                    "2019 from first registration 25.05.2019",
+                    "Baujahr 1999 (technical data, as printed on the registration document)",
+                    "Audatex first registration 25.05.2018"
+                ]
+            },
+            {
+                "field": "Mileage",
+                "values": [
+                    "35800 km, odometer read (technical data)",
+                    "34800 km (Audatex LAUFLEIST)"
+                ]
+            },
+            {
+                "field": "enginePower",
+                "values": [
+                    "84 kW / 1800 ccm (technical data)",
+                    "66 kW / 1781 ccm (Audatex serial equipment)"
+                ]
+            },
+            {
+                "field": "dateOfIncident",
+                "values": [
+                    "01.02.2020 (report and order)",
+                    "01.05.2020 (Audatex SCHD-TAG and BES-DATUM)"
+                ]
+            },
+            {
+                "field": "ownerDetails",
+                "values": [
+                    "Claudia Sommer, Dachauer Str. 105, 80105 München (letter and order)",
+                    "Sommer Lydia, Dachauer Str. 105, 80135 München (claimant on the report)"
+                ]
+            },
+            {
+                "field": "transmission",
+                "values": [
+                    "automatic, named in the equipment list",
+                    "5-speed gearbox (Audatex GETRIEBE 5-GANG)"
+                ]
+            },
+            {
+                "field": "prices.repaircost",
+                "values": [
+                    "6961.94 incl. VAT / 5850.37 excl. VAT after a 150.00 parts-improvement deduction (report sections 7 and 10)",
+                    "10064.66 incl. VAT / 8751.88 excl. VAT (Audatex final calculation)",
+                    "4500 incl. VAT (MFM sheet)",
+                    "6000 (Halbgewachs sheet)",
+                    "6960 (Ruhkopf-Sahm sheet)"
+                ]
+            },
+            {
+                "field": "prices.vatRate",
+                "values": [
+                    "19% on the repair total; 1111.57 is 19% of 5850.37",
+                    "Audatex labels MWST 19.00% but prints 1312.78, which is not 19% of 8751.88",
+                    "expert-fee invoice uses 16% (48.88 on 305.50)"
+                ]
+            },
+            {
+                "field": "prices.replacementPrice",
+                "values": [
+                    "18260.00 incl. VAT (report section 14)",
+                    "20770 on the Ruhkopf-Sahm and BVSK sheets",
+                    "25000 sale value on the MFM sheet",
+                    "17900 sale value on the Halbgewachs sheet"
+                ]
+            },
+            {
+                "field": "repairDuration",
+                "values": [
+                    "3-5 working days (report)",
+                    "6 working days (Audatex REP-DAUER)"
+                ]
+            },
+            {
+                "field": "documentDates",
+                "values": [
+                    "incident, order and one signature dated 01.02.2020",
+                    "report completed 23.11.2020",
+                    "photos dated 08.11.2002"
+                ]
+            }
+        ]
+    },
+    "Manufacturer": "BMW",
+    "Car Model": "Z4 1.8",
+    "Vin Number": "VSX000093M4138453",
+    "Mileage": "35800 km",
+    "Year": "2019",
+    "Fuel": "petrol",
+    "currency": "EUR",
+    "totalPrice": null,
+    "finalPrice": null,
+    "handlerPrice": null,
+    "auctionPrice": null,
+    "privateHandlerPrice": null,
+    "adjustedMarketRange": {
+        "min": null,
+        "max": null
+    },
+    "vehicleDetails": {
+        "Manufacturer": "BMW",
+        "Car Model": "Z4 1.8",
+        "Vin Number": "VSX000093M4138453",
+        "Mileage": "35800 km, read from the odometer",
+        "Year": "2019",
+        "Fuel": "petrol",
+        "modelVariant": "Roadster",
+        "generation": "",
+        "hsn": "",
+        "tsn": "",
+        "firstRegistration": "25.05.2019",
+        "numberOfPreviousOwners": "first owner",
+        "engine": "petrol, 4-cylinder, 1800 ccm, regulated catalytic converter",
+        "enginePower": "84 kW",
+        "transmission": "",
+        "driveType": "2 axles, 1 driven",
+        "bodyType": "roadster",
+        "doors": "",
+        "seats": "2",
+        "color": "anthracite, solid",
+        "trim": "cloth seat covers",
+        "emissionStandard": "Euro 6d-TEMP",
+        "unladenWeight": "1035 kg",
+        "grossVehicleWeight": "1580 kg",
+        "payload": "545 kg",
+        "length": "",
+        "width": "",
+        "height": "",
+        "vehicleIdentificationConfidence": "low"
+    },
+    "ownerDetails": {
+        "firstName": "Claudia",
+        "lastName": "Sommer",
+        "company": "",
+        "licensePlate": "M-HI 808",
+        "addressLine1": "Dachauer Str. 105",
+        "addressLine2": "",
+        "postalCode": "80105",
+        "city": "München",
+        "country": "Germany",
+        "phone": "",
+        "email": "",
+        "insuranceCompany": "Aachener und Münchener Vers.",
+        "claimNumber": "VEX/3472384728-CI",
+        "referenceNumber": "20012001"
+    },
+    "damageDetails": {
+        "isDrivable": true,
+        "inspectionConditions": {
+            "inspectionLocation": "At the claimant's premises",
+            "inspectionDate": "01.02.2020 14:30",
+            "dateOfIncident": "01.02.2020",
+            "vehicleConditionPriorToIncident": "Before the incident the vehicle was in a good, well-kept and proper condition.",
+            "previousDamage": "Repaired previous damage: accident-free according to the owner. Unrepaired previous damage: none visible, or already repaired."
+        },
+        "kickOffArea": "Photo labels: rear right and front left. The impact diagram marks the floor assembly; its symbols did not come through as text.",
+        "areaOfDamage": "Rear: tailgate, rear panel, trunk floor, right side panel, bumper and rear lights. Front: hood, front panels, both longitudinal members and the right headlight.",
+        "majorDamageArea": "Rear panel, trunk floor, right side panel, and both front longitudinal members.",
+        "natureOfDamage": "The visible damage was caused by a sudden mechanical impact from outside.",
+        "structuralDamage": "Tailgate, rear panel, trunk floor and the right side panel, upper and lower, are heavily deformed. Hood, front panels and both longitudinal members are deformed.",
+        "safetyDamage": "After the incident the vehicle was drivable but not roadworthy under the StVZO.",
+        "mechanicalDamage": "The exhaust is crushed back to the manifold.",
+        "electricalDamage": "The right headlight and the rear lights are destroyed.",
+        "cosmeticDamage": "The bumper, various covers and trim parts are destroyed or damaged.",
+        "consequentialDamage": "Items marked for checking sit in the damage area, but no definite damage was visible at inspection. Further damage may appear after disassembly or measurement.",
+        "descriptionOfDamageRepairProcedure": "Repair is justified by the vehicle age, mileage and the damage found. Expected duration is 3 to 5 working days. The calculation was produced electronically. Labour rates are those of the repair shop. Part prices are manufacturer list prices and are not binding.",
+        "damagesummary": "Repair damage. The report judges the repair to be justified.",
+        "damageSeverity": "Repair-worthy. Stated repair cost EUR 6961.94 including VAT, against a replacement value of EUR 18260.00."
+    },
+    "products": [],
+    "spareParts": [
+        {
+            "dvn": "0731",
+            "etn": "",
+            "description": "bulbs",
+            "quantity": 1,
+            "unitPrice": 15.0,
+            "totalPrice": 15.0
+        },
+        {
+            "dvn": "1723",
+            "etn": "1E0 867 147A",
+            "description": "protective film, left door",
+            "quantity": 1,
+            "unitPrice": 13.65,
+            "totalPrice": 13.65
+        },
+        {
+            "dvn": "2583",
+            "etn": "1H6 807 417J GRU",
+            "description": "rear bumper cover",
+            "quantity": 1,
+            "unitPrice": 356.0,
+            "totalPrice": 356.0
+        },
+        {
+            "dvn": "2640",
+            "etn": "1H6 807 311",
+            "description": "bumper carrier",
+            "quantity": 1,
+            "unitPrice": 43.8,
+            "totalPrice": 43.8
+        },
+        {
+            "dvn": "2711",
+            "etn": "1E0 813 301C",
+            "description": "rear closing panel",
+            "quantity": 1,
+            "unitPrice": 336.0,
+            "totalPrice": 336.0
+        },
+        {
+            "dvn": "2731",
+            "etn": "1H6 813 307",
+            "description": "insert panel under the tailgate",
+            "quantity": 1,
+            "unitPrice": 28.05,
+            "totalPrice": 28.05
+        },
+        {
+            "dvn": "2732",
+            "etn": "1H6 813 308",
+            "description": "insert panel under the tailgate",
+            "quantity": 1,
+            "unitPrice": 28.05,
+            "totalPrice": 28.05
+        },
+        {
+            "dvn": "2931",
+            "etn": "1E0 827 025D",
+            "description": "tailgate",
+            "quantity": 1,
+            "unitPrice": 673.0,
+            "totalPrice": 673.0
+        },
+        {
+            "dvn": "2944",
+            "etn": "333 827 705",
+            "description": "tailgate seal",
+            "quantity": 1,
+            "unitPrice": 61.3,
+            "totalPrice": 61.3
+        },
+        {
+            "dvn": "2953",
+            "etn": "1E0 827 301",
+            "description": "tailgate hinge, left",
+            "quantity": 1,
+            "unitPrice": 58.4,
+            "totalPrice": 58.4
+        },
+        {
+            "dvn": "2954",
+            "etn": "1E0 827 302",
+            "description": "tailgate hinge, right",
+            "quantity": 1,
+            "unitPrice": 58.4,
+            "totalPrice": 58.4
+        },
+        {
+            "dvn": "2967",
+            "etn": "1H6 862 159A",
+            "description": "tailgate control valve",
+            "quantity": 1,
+            "unitPrice": 27.0,
+            "totalPrice": 27.0
+        },
+        {
+            "dvn": "2975",
+            "etn": "1H6 827 505B",
+            "description": "tailgate lock",
+            "quantity": 1,
+            "unitPrice": 21.6,
+            "totalPrice": 21.6
+        },
+        {
+            "dvn": "2976",
+            "etn": "1H6 827 511B",
+            "description": "rear striker plate",
+            "quantity": 1,
+            "unitPrice": 7.55,
+            "totalPrice": 7.55
+        },
+        {
+            "dvn": "2980",
+            "etn": "1H6 827 571E B41",
+            "description": "push button with lock cylinder",
+            "quantity": 1,
+            "unitPrice": 43.5,
+            "totalPrice": 43.5
+        },
+        {
+            "dvn": "3283",
+            "etn": "1H6 945 111C",
+            "description": "left tail light, black",
+            "quantity": 1,
+            "unitPrice": 105.5,
+            "totalPrice": 105.5
+        },
+        {
+            "dvn": "3305",
+            "etn": "1H6 945 257",
+            "description": "rear left lamp carrier",
+            "quantity": 1,
+            "unitPrice": 20.2,
+            "totalPrice": 20.2
+        },
+        {
+            "dvn": "3537",
+            "etn": "TW 11",
+            "description": "rear left side panel",
+            "quantity": null,
+            "unitPrice": null,
+            "totalPrice": null
+        },
+        {
+            "dvn": "3559",
+            "etn": "1E0 809 601",
+            "description": "rear left side panel TW 9-11",
+            "quantity": 1,
+            "unitPrice": 583.0,
+            "totalPrice": 583.0
+        },
+        {
+            "dvn": "4573",
+            "etn": "1H0 881 045A",
+            "description": "front left backrest frame",
+            "quantity": 1,
+            "unitPrice": 237.0,
+            "totalPrice": 237.0
+        },
+        {
+            "dvn": "4981",
+            "etn": "1E0 867 429 A47",
+            "description": "trunk trim, left",
+            "quantity": 1,
+            "unitPrice": 37.55,
+            "totalPrice": 37.55
+        },
+        {
+            "dvn": "4985",
+            "etn": "1E0 863 485A 8BM",
+            "description": "lock-carrier trim",
+            "quantity": 1,
+            "unitPrice": 40.85,
+            "totalPrice": 40.85
+        },
+        {
+            "dvn": "4993",
+            "etn": "1E0 857 467 B41",
+            "description": "rear left trim",
+            "quantity": 1,
+            "unitPrice": 29.85,
+            "totalPrice": 29.85
+        }
+    ],
+    "prices": {
+        "currency": "EUR",
+        "residualPrice": 14850.0,
+        "replacementPrice": 18260.0,
+        "repaircost": 6961.94,
+        "vatRate": 19,
+        "vatTreatment": "19% VAT is included in the stated repair total",
+        "residualPriceExlVAT": null,
+        "replacementPriceExlVAT": null,
+        "repaircostExlVAT": 5850.37,
+        "totalPrice": null,
+        "finalPrice": null,
+        "handlerPrice": null,
+        "auctionPrice": null,
+        "privateHandlerPrice": null,
+        "adjustedMarketRange": {
+            "min": null,
+            "max": null
+        }
+    },
+    "salesChannels": {
+        "finalPrice": {
+            "min": null,
+            "max": null,
+            "channel": "",
+            "status": ""
+        },
+        "handlerPrice": {
+            "min": null,
+            "max": null,
+            "channel": "",
+            "status": ""
+        },
+        "auctionPrice": {
+            "min": null,
+            "max": null,
+            "channel": "",
+            "status": ""
+        },
+        "privateHandlerPrice": {
+            "min": null,
+            "max": null,
+            "channel": "",
+            "status": ""
+        }
+    },
+    "PBCchecklist": [],
+    "translation": {
+        "DE": {
+            "validationMetadata": {
+                "sourceDocument": "gutachten1 .pdf",
+                "overallConfidence": null,
+                "dataQuality": "teilweise",
+                "hasContradictions": true,
+                "contradictions": [
+                    {
+                        "field": "Vin Number",
+                        "values": [
+                            "VSX000093M4138453 (cover, invoice, technical data)",
+                            "JF1BF7BL0EJ027200 (Audatex calculation)"
+                        ]
+                    },
+                    {
+                        "field": "Year",
+                        "values": [
+                            "2019 from first registration 25.05.2019",
+                            "Baujahr 1999 (technical data, as printed on the registration document)",
+                            "Audatex first registration 25.05.2018"
+                        ]
+                    },
+                    {
+                        "field": "Mileage",
+                        "values": [
+                            "35800 km, odometer read (technical data)",
+                            "34800 km (Audatex LAUFLEIST)"
+                        ]
+                    },
+                    {
+                        "field": "enginePower",
+                        "values": [
+                            "84 kW / 1800 ccm (technical data)",
+                            "66 kW / 1781 ccm (Audatex serial equipment)"
+                        ]
+                    },
+                    {
+                        "field": "dateOfIncident",
+                        "values": [
+                            "01.02.2020 (report and order)",
+                            "01.05.2020 (Audatex SCHD-TAG and BES-DATUM)"
+                        ]
+                    },
+                    {
+                        "field": "ownerDetails",
+                        "values": [
+                            "Claudia Sommer, Dachauer Str. 105, 80105 München (letter and order)",
+                            "Sommer Lydia, Dachauer Str. 105, 80135 München (claimant on the report)"
+                        ]
+                    },
+                    {
+                        "field": "transmission",
+                        "values": [
+                            "automatic, named in the equipment list",
+                            "5-speed gearbox (Audatex GETRIEBE 5-GANG)"
+                        ]
+                    },
+                    {
+                        "field": "prices.repaircost",
+                        "values": [
+                            "6961.94 incl. VAT / 5850.37 excl. VAT after a 150.00 parts-improvement deduction (report sections 7 and 10)",
+                            "10064.66 incl. VAT / 8751.88 excl. VAT (Audatex final calculation)",
+                            "4500 incl. VAT (MFM sheet)",
+                            "6000 (Halbgewachs sheet)",
+                            "6960 (Ruhkopf-Sahm sheet)"
+                        ]
+                    },
+                    {
+                        "field": "prices.vatRate",
+                        "values": [
+                            "19% on the repair total; 1111.57 is 19% of 5850.37",
+                            "Audatex labels MWST 19.00% but prints 1312.78, which is not 19% of 8751.88",
+                            "expert-fee invoice uses 16% (48.88 on 305.50)"
+                        ]
+                    },
+                    {
+                        "field": "prices.replacementPrice",
+                        "values": [
+                            "18260.00 incl. VAT (report section 14)",
+                            "20770 on the Ruhkopf-Sahm and BVSK sheets",
+                            "25000 sale value on the MFM sheet",
+                            "17900 sale value on the Halbgewachs sheet"
+                        ]
+                    },
+                    {
+                        "field": "repairDuration",
+                        "values": [
+                            "3-5 working days (report)",
+                            "6 working days (Audatex REP-DAUER)"
+                        ]
+                    },
+                    {
+                        "field": "documentDates",
+                        "values": [
+                            "incident, order and one signature dated 01.02.2020",
+                            "report completed 23.11.2020",
+                            "photos dated 08.11.2002"
+                        ]
+                    }
+                ]
+            },
+            "Manufacturer": "BMW",
+            "Car Model": "Z4 1.8",
+            "Vin Number": "VSX000093M4138453",
+            "Mileage": "35800 km",
+            "Year": "2019",
+            "Fuel": "Otto",
+            "currency": "EUR",
+            "totalPrice": null,
+            "finalPrice": null,
+            "handlerPrice": null,
+            "auctionPrice": null,
+            "privateHandlerPrice": null,
+            "adjustedMarketRange": {
+                "min": null,
+                "max": null
+            },
+            "vehicleDetails": {
+                "Manufacturer": "BMW",
+                "Car Model": "Z4 1.8",
+                "Vin Number": "VSX000093M4138453",
+                "Mileage": "035.800 Km / abgelesen",
+                "Year": "2019",
+                "Fuel": "Otto",
+                "modelVariant": "Roadster",
+                "generation": "",
+                "hsn": "",
+                "tsn": "",
+                "firstRegistration": "25.05.2019",
+                "numberOfPreviousOwners": "Fahrzeug in Erstbesitz",
+                "engine": "Otto / G-Kat / 4 / 1800 ccm",
+                "enginePower": "84 kW",
+                "transmission": "",
+                "driveType": "2 Achsen, davon 1 angetrieben",
+                "bodyType": "Roadster",
+                "doors": "",
+                "seats": "2",
+                "color": "Antrazit - Uni",
+                "trim": "Sitzbezüge Stoff",
+                "emissionStandard": "Euro 6d-TEMP",
+                "unladenWeight": "1035 kg",
+                "grossVehicleWeight": "1580 kg",
+                "payload": "545 kg",
+                "length": "",
+                "width": "",
+                "height": "",
+                "vehicleIdentificationConfidence": "niedrig"
+            },
+            "ownerDetails": {
+                "firstName": "Claudia",
+                "lastName": "Sommer",
+                "company": "",
+                "licensePlate": "M-HI 808",
+                "addressLine1": "Dachauer Str. 105",
+                "addressLine2": "",
+                "postalCode": "80105",
+                "city": "München",
+                "country": "Deutschland",
+                "phone": "",
+                "email": "",
+                "insuranceCompany": "Aachener und Münchener Vers.",
+                "claimNumber": "VEX/3472384728-CI",
+                "referenceNumber": "20012001"
+            },
+            "damageDetails": {
+                "isDrivable": true,
+                "inspectionConditions": {
+                    "inspectionLocation": "Bei Anspruchsteller",
+                    "inspectionDate": "01.02.2020 / 14:30",
+                    "dateOfIncident": "01.02.2020",
+                    "vehicleConditionPriorToIncident": "Das Fahrzeug befand sich vor Schadeneintritt in einem guten, gepflegten und ordentlichen Zustand.",
+                    "previousDamage": "Reparierte Vorschäden: Unfallfrei lt. Angabe. Nicht reparierte Vorschäden: keine erkennbar bzw. repariert."
+                },
+                "kickOffArea": "Fotos: Schadenbereich hinten rechts und vorne links. Das Anstoßdiagramm nennt die Bodengruppe; die Symbole liegen nicht als Text vor.",
+                "areaOfDamage": "Heck: Heckklappe, Abschlussblech, Kofferraumboden, Seitenwand rechts, Stoßfänger und Rückleuchten. Front: Motorhaube, Frontbleche, beide Längsträger und Scheinwerfer rechts.",
+                "majorDamageArea": "Abschlussblech, Kofferraumboden, Seitenwand rechts und beide vordere Längsträger.",
+                "natureOfDamage": "Die äußerlich erkennbaren Beschädigungen wurden durch ein von außen einwirkendes Ereignis mit plötzlicher mechanischer Gewalt verursacht.",
+                "structuralDamage": "Heckklappe, Abschlussblech, Kofferraumboden und Seitenwand rechts unten und oben sind erheblich deformiert. Motorhaube, Frontbleche und beide Längsträger sind deformiert.",
+                "safetyDamage": "Nach dem Schadenereignis war das Fahrzeug fahrfähig, aber nicht verkehrssicher im Sinne der StVZO.",
+                "mechanicalDamage": "Der Auspuff ist bis zum Krümmer gestaucht.",
+                "electricalDamage": "Scheinwerfer rechts und Rückleuchten sind zerstört.",
+                "cosmeticDamage": "Stoßfänger, diverse Abdeckungen und Zier-/Anbauteile sind beschädigt bzw. zerstört.",
+                "consequentialDamage": "Als Prüfen gekennzeichnete Positionen liegen im Schadenbereich; bei der Besichtigung war keine eindeutige Schädigung erkennbar. Weitere Schäden können nach Demontage oder Vermessung auftreten.",
+                "descriptionOfDamageRepairProcedure": "Die Reparatur ist wegen Fahrzeugalter, Laufleistung und Schadenumfang gerechtfertigt. Voraussichtliche Dauer 3 bis 5 Arbeitstage. Die Kalkulation wurde per Datenfernübertragung erstellt. Den Arbeitslöhnen liegt der Verrechnungssatz der Reparaturfirma zugrunde. Die Ersatzteilpreise sind Herstellerrichtpreise und nicht gebunden.",
+                "damagesummary": "Zusammenfassung: Reparaturschaden. Beurteilung: reparaturwürdig.",
+                "damageSeverity": "Reparaturwürdig. Reparaturkosten EUR 6.961,94 inkl. MwSt bei einem Wiederbeschaffungswert von EUR 18.260,00."
+            },
+            "products": [],
+            "spareParts": [
+                {
+                    "dvn": "0731",
+                    "etn": "",
+                    "description": "GLUEHLAMPEN",
+                    "quantity": 1,
+                    "unitPrice": 15.0,
+                    "totalPrice": 15.0
+                },
+                {
+                    "dvn": "1723",
+                    "etn": "1E0 867 147A",
+                    "description": "SCHUTZFOLIE TUER L",
+                    "quantity": 1,
+                    "unitPrice": 13.65,
+                    "totalPrice": 13.65
+                },
+                {
+                    "dvn": "2583",
+                    "etn": "1H6 807 417J GRU",
+                    "description": "ABDECKUNG STOSSF H",
+                    "quantity": 1,
+                    "unitPrice": 356.0,
+                    "totalPrice": 356.0
+                },
+                {
+                    "dvn": "2640",
+                    "etn": "1H6 807 311",
+                    "description": "STOSSFAENGERTRAEGER",
+                    "quantity": 1,
+                    "unitPrice": 43.8,
+                    "totalPrice": 43.8
+                },
+                {
+                    "dvn": "2711",
+                    "etn": "1E0 813 301C",
+                    "description": "ABSCHLUSSBLECH H",
+                    "quantity": 1,
+                    "unitPrice": 336.0,
+                    "totalPrice": 336.0
+                },
+                {
+                    "dvn": "2731",
+                    "etn": "1H6 813 307",
+                    "description": "EINSATZBLECH U HECKL",
+                    "quantity": 1,
+                    "unitPrice": 28.05,
+                    "totalPrice": 28.05
+                },
+                {
+                    "dvn": "2732",
+                    "etn": "1H6 813 308",
+                    "description": "EINSATZBLECH U HECKL",
+                    "quantity": 1,
+                    "unitPrice": 28.05,
+                    "totalPrice": 28.05
+                },
+                {
+                    "dvn": "2931",
+                    "etn": "1E0 827 025D",
+                    "description": "HECKKLAPPE",
+                    "quantity": 1,
+                    "unitPrice": 673.0,
+                    "totalPrice": 673.0
+                },
+                {
+                    "dvn": "2944",
+                    "etn": "333 827 705",
+                    "description": "DTG HECKKLAPPE",
+                    "quantity": 1,
+                    "unitPrice": 61.3,
+                    "totalPrice": 61.3
+                },
+                {
+                    "dvn": "2953",
+                    "etn": "1E0 827 301",
+                    "description": "SCHARNIER L KLAPPE H",
+                    "quantity": 1,
+                    "unitPrice": 58.4,
+                    "totalPrice": 58.4
+                },
+                {
+                    "dvn": "2954",
+                    "etn": "1E0 827 302",
+                    "description": "SCHARNIER R KLAPPE H",
+                    "quantity": 1,
+                    "unitPrice": 58.4,
+                    "totalPrice": 58.4
+                },
+                {
+                    "dvn": "2967",
+                    "etn": "1H6 862 159A",
+                    "description": "STELLVENTIL HECKKL",
+                    "quantity": 1,
+                    "unitPrice": 27.0,
+                    "totalPrice": 27.0
+                },
+                {
+                    "dvn": "2975",
+                    "etn": "1H6 827 505B",
+                    "description": "KLAPPENSCHLOSS H",
+                    "quantity": 1,
+                    "unitPrice": 21.6,
+                    "totalPrice": 21.6
+                },
+                {
+                    "dvn": "2976",
+                    "etn": "1H6 827 511B",
+                    "description": "SCHLIESSPLATTE H",
+                    "quantity": 1,
+                    "unitPrice": 7.55,
+                    "totalPrice": 7.55
+                },
+                {
+                    "dvn": "2980",
+                    "etn": "1H6 827 571E B41",
+                    "description": "DRUCKTASTE M SCHLZYL",
+                    "quantity": 1,
+                    "unitPrice": 43.5,
+                    "totalPrice": 43.5
+                },
+                {
+                    "dvn": "3283",
+                    "etn": "1H6 945 111C",
+                    "description": "SCHLUSSL L (SCHWARZ)",
+                    "quantity": 1,
+                    "unitPrice": 105.5,
+                    "totalPrice": 105.5
+                },
+                {
+                    "dvn": "3305",
+                    "etn": "1H6 945 257",
+                    "description": "LAMPENTRAEGER H L",
+                    "quantity": 1,
+                    "unitPrice": 20.2,
+                    "totalPrice": 20.2
+                },
+                {
+                    "dvn": "3537",
+                    "etn": "TW 11",
+                    "description": "SEITENWAND H L",
+                    "quantity": null,
+                    "unitPrice": null,
+                    "totalPrice": null
+                },
+                {
+                    "dvn": "3559",
+                    "etn": "1E0 809 601",
+                    "description": "SEITENW H L TW 9-11",
+                    "quantity": 1,
+                    "unitPrice": 583.0,
+                    "totalPrice": 583.0
+                },
+                {
+                    "dvn": "4573",
+                    "etn": "1H0 881 045A",
+                    "description": "LEHNENGESTELL V L",
+                    "quantity": 1,
+                    "unitPrice": 237.0,
+                    "totalPrice": 237.0
+                },
+                {
+                    "dvn": "4981",
+                    "etn": "1E0 867 429 A47",
+                    "description": "VERKLDG KOFFERRAUM L",
+                    "quantity": 1,
+                    "unitPrice": 37.55,
+                    "totalPrice": 37.55
+                },
+                {
+                    "dvn": "4985",
+                    "etn": "1E0 863 485A 8BM",
+                    "description": "VERKLDG SCHLOSSTRG",
+                    "quantity": 1,
+                    "unitPrice": 40.85,
+                    "totalPrice": 40.85
+                },
+                {
+                    "dvn": "4993",
+                    "etn": "1E0 857 467 B41",
+                    "description": "VERKLEIDUNG H L",
+                    "quantity": 1,
+                    "unitPrice": 29.85,
+                    "totalPrice": 29.85
+                }
+            ],
+            "prices": {
+                "currency": "EUR",
+                "residualPrice": 14850.0,
+                "replacementPrice": 18260.0,
+                "vatRate": 19,
+                "vatTreatment": "19% MwSt im ausgewiesenen Reparaturbetrag enthalten",
+                "residualPriceExlVAT": null,
+                "replacementPriceExlVAT": null,
+                "totalPrice": null,
+                "finalPrice": null,
+                "handlerPrice": null,
+                "auctionPrice": null,
+                "privateHandlerPrice": null,
+                "adjustedMarketRange": {
+                    "min": null,
+                    "max": null
+                }
+            },
+            "salesChannels": {
+                "finalPrice": {
+                    "min": null,
+                    "max": null,
+                    "channel": "",
+                    "status": ""
+                },
+                "handlerPrice": {
+                    "min": null,
+                    "max": null,
+                    "channel": "",
+                    "status": ""
+                },
+                "auctionPrice": {
+                    "min": null,
+                    "max": null,
+                    "channel": "",
+                    "status": ""
+                },
+                "privateHandlerPrice": {
+                    "min": null,
+                    "max": null,
+                    "channel": "",
+                    "status": ""
+                }
+            },
+            "PBCchecklist": []
+        }
+    }
+}
