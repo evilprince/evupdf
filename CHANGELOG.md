@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 — 2026-12-03
+
+### Added
+
+- `PDFExtractor.extract_structured()` sends raw pages to an existing Evuedit planner and validates the JSON it returns.
+- `PDFExtractor().config(server_url, server_token)` stores the Evuedit server used by that call.
+- Every planner call sends `agent: "inference"`. EvuPDF does not select another Evuedit agent.
+- The planner call uses the confirmed `/v1/agent` WebSocket. A missing token leaves `extract()` unchanged.
+- Large documents are split into page chunks. A page that does not fit raises an error instead of being truncated.
+- Chunks that disagree on a value are reported together. A null field can be filled by a later chunk.
+
 ## 0.3.1 — 2026-12-02
 
 ### Changed

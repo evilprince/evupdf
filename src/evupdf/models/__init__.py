@@ -1,5 +1,6 @@
 """Public result models for raw PDF extraction."""
 
+from evupdf.models.agent import StructuredExtraction
 from evupdf.models.block import BlockSource, TextBlock
 from evupdf.models.document import DocumentMetadata
 from evupdf.models.extraction import SCHEMA_VERSION, ExtractionResult, ExtractionWarning
@@ -19,5 +20,6 @@ __all__ = [
     "PartLine",
     "PartsDocument",
     "StructuredData",
+    "StructuredExtraction",
     "TextBlock",
 ]

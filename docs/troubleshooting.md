@@ -24,9 +24,21 @@ The file is larger than `max_file_size_bytes`, or it has more pages than `max_pa
 
 ## Text is missing on a page
 
-Check `page.ocr_recommended` and warnings with code `ocr_recommended`. Scanned pages and pages that are only images have no native text in this version. OCR is not included in 0.3.1.
+Check `page.ocr_recommended` and warnings with code `ocr_recommended`. Scanned pages and pages that are only images have no native text in this version. OCR is not included in 0.4.0.
 
 If the warning code is `page_extraction_failed`, the message names the page PyMuPDF could not read. Other pages are still present.
+
+## `server_url and server_token are required`
+
+`config()` needs both the Evuedit base URL and the issued client token. A blank token is rejected before any connection is opened.
+
+## `Set EVUEDIT_SERVER_URL and EVUEDIT_CLIENT_TOKEN`
+
+`extract_structured()` was called without `config(server_url, server_token)` and without those environment variables. Pass the URL and token to `config()`.
+
+## `Planner connection failed`
+
+The URL was reached and the bearer token was sent, but the WebSocket to `/v1/agent` did not return a plan. Check that the server is running, the URL is `http` or `https`, and the token is an issued client token. The token is not included in the error text.
 
 ## Boxes do not match another PDF tool
 

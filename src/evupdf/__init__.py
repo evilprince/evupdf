@@ -6,11 +6,16 @@ from evupdf.classify import classify_parts
 from evupdf.client import PDFExtractor
 from evupdf.config import ExtractorConfig
 from evupdf.exceptions import (
+    AgentConfigurationError,
+    AgentConnectionError,
+    AgentResponseError,
+    DocumentTooLargeError,
     EncryptedPDFError,
     EvuPDFError,
     FileValidationError,
     InvalidPDFError,
     PDFTooLargeError,
+    SchemaValidationError,
     TooManyPagesError,
 )
 from evupdf.models import (
@@ -24,21 +29,26 @@ from evupdf.models import (
     PartLine,
     PartsDocument,
     StructuredData,
+    StructuredExtraction,
     TextBlock,
 )
 
 try:
     __version__ = version("evupdf")
 except PackageNotFoundError:
-    __version__ = "0.3.1"
+    __version__ = "0.4.0"
 
 __author__ = "Shubham Meena"
 __email__ = "shubham.iit17@gmail.com"
 
 __all__ = [
     "SCHEMA_VERSION",
+    "AgentConfigurationError",
+    "AgentConnectionError",
+    "AgentResponseError",
     "BlockSource",
     "DocumentMetadata",
+    "DocumentTooLargeError",
     "EncryptedPDFError",
     "EvuPDFError",
     "ExtractedTable",
@@ -52,7 +62,9 @@ __all__ = [
     "Page",
     "PartLine",
     "PartsDocument",
+    "SchemaValidationError",
     "StructuredData",
+    "StructuredExtraction",
     "TextBlock",
     "TooManyPagesError",
     "classify_parts",

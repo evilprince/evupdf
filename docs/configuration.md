@@ -28,3 +28,11 @@ extractor = PDFExtractor(config)
 `extract(..., password="...")` supplies the user password for that file only. Passwords are not part of `ExtractorConfig`, and they are not written to the result.
 
 Raw extraction does not read API keys and does not make network calls.
+
+`extract_structured()` is the only call that contacts an agent. Pass the server URL and the issued client token:
+
+```python
+PDFExtractor().config("http://127.0.0.1:8080", "issued-client-token")
+```
+
+Those two values are the whole connection. The token is sent as a bearer token. It is not written to the result. When `config()` is not called, the same pair is read from `EVUEDIT_SERVER_URL` and `EVUEDIT_CLIENT_TOKEN`. The query limit is `max_query_chars`, default 80000 characters. Details are in [agent-integration.md](agent-integration.md).

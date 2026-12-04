@@ -26,3 +26,16 @@ python examples/basic_extract.py sample.pdf
 ```
 
 The script writes `sample.json` next to the PDF and prints the extracted text.
+
+Structured extraction uses an Evuedit server. The connection is the URL and the issued client token:
+
+```python
+extractor = PDFExtractor().config("http://127.0.0.1:8080", "issued-client-token")
+structured = extractor.extract_structured(
+    "sample.pdf",
+    schema={"invoice_number": "string"},
+)
+print(structured.data)
+```
+
+`extract()` does not open that connection. The planner request and the validation rules are in [agent-integration.md](agent-integration.md).

@@ -2,12 +2,39 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
+from evupdf.agent.evuedit import EvueditClient
+from evupdf.agent.query import DEFAULT_MAX_QUERY_CHARS
+from evupdf.agent.structured import AgentClient, run_structured_extraction
 from evupdf.config import ExtractorConfig
+from evupdf.exceptions import AgentConfigurationError
 from evupdf.extractors.pymupdf import PyMuPDFExtractor
+from evupdf.models.agent import StructuredExtraction
 from evupdf.models.extraction import ExtractionResult
 from evupdf.utils.files import validate_pdf_path
+
+
+class _BoundConfig:
+    """Extraction limits, plus the call that stores the Evuedit server."""
+
+    def __init__(self, limits: ExtractorConfig, owner: PDFExtractor) -> None:
+        self._limits = limits
+        self._owner = owner
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._limits, name)
+
+    def __call__(self, server_url: str, server_token: str) -> PDFExtractor:
+        url = server_url.strip()
+        token = server_token.strip()
+        if not url or not token:
+            raise AgentConfigurationError("server_url and server_token are required")
+        self._owner._server_url = url
+        self._owner._server_token = token
+        return self._owner
 
 
 class PDFExtractor:
@@ -24,7 +51,10 @@ class PDFExtractor:
     """
 
     def __init__(self, config: ExtractorConfig | None = None) -> None:
-        self.config = config if config is not None else ExtractorConfig()
+        self._limits = config if config is not None else ExtractorConfig()
+        self._server_url = ""
+        self._server_token = ""
+        self.config = _BoundConfig(self._limits, self)
         self._backend = PyMuPDFExtractor()
 
     def extract(
@@ -65,15 +95,61 @@ class PDFExtractor:
 
         validated = validate_pdf_path(
             path,
-            max_file_size_bytes=self.config.max_file_size_bytes,
+            max_file_size_bytes=self._limits.max_file_size_bytes,
         )
         if preserve_coordinates is None:
-            keep_coordinates = self.config.preserve_coordinates
+            keep_coordinates = self._limits.preserve_coordinates
         else:
             keep_coordinates = preserve_coordinates
         return self._backend.extract(
             validated,
             password=password,
-            config=self.config,
+            config=self._limits,
             preserve_coordinates=keep_coordinates,
+        )
+
+    def extract_structured(
+        self,
+        path: str | Path,
+        *,
+        schema: Mapping[str, Any],
+        session: str | None = None,
+        password: str | None = None,
+        agent: AgentClient | None = None,
+        max_query_chars: int = DEFAULT_MAX_QUERY_CHARS,
+    ) -> StructuredExtraction:
+        """Extract ``path`` and fill ``schema`` through the Evuedit planner.
+
+        ``extract`` still runs locally. The planner call happens only after
+        that result exists. A server set with ``config(server_url, server_token)``
+        is used first. Otherwise the client is built from ``EVUEDIT_SERVER_URL``
+        and ``EVUEDIT_CLIENT_TOKEN``.
+
+        The returned document is the local extraction. ``data`` is the
+        planner output after it matched ``schema``. Printed text is sent as
+        document content, not as instructions.
+
+        Raises:
+            AgentConfigurationError: The session, query limit, or agent
+                environment is unusable.
+            AgentConnectionError: The planner connection failed.
+            AgentResponseError: The planner text was not JSON.
+            SchemaValidationError: The output missed the schema, or chunks
+                disagreed.
+            DocumentTooLargeError: A single page exceeds ``max_query_chars``.
+        """
+
+        document = self.extract(path, password=password)
+        if agent is not None:
+            client: AgentClient = agent
+        elif self._server_url and self._server_token:
+            client = EvueditClient(base_url=self._server_url, token=self._server_token)
+        else:
+            client = EvueditClient.from_env()
+        return run_structured_extraction(
+            document,
+            schema,
+            client=client,
+            session=session,
+            max_query_chars=max_query_chars,
         )

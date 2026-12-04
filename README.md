@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.3.1 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR, export embedded images, or call a language model.
+Version 0.4.0 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR, export embedded images, or call a language model.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -30,6 +30,7 @@ Version 0.3.1 extracts digital PDFs and structures them from the layout. A wide 
 | [Extraction](docs/extraction.md) | What `extract()` does, coordinates, and warning codes |
 | [Output schema](docs/output-schema.md) | The version `1.0` JSON shape |
 | [Troubleshooting](docs/troubleshooting.md) | Encrypted files, missing text, and limit errors |
+| [Evuedit agent](docs/agent-integration.md) | Structured extraction with a server URL and client token |
 | [Auto parts](docs/autoparts.md) | Parts invoices and lists, canonical fields, and unmapped columns |
 
 ## Install
@@ -104,6 +105,22 @@ print(parts.lines[0].part_number, parts.lines[0].quantity, parts.lines[0].unit_p
 ```python
 document = PDFExtractor().extract("gutachten.pdf").meta
 ```
+
+## Structured extraction
+
+Structured extraction is optional. It calls an existing Evuedit planner with the raw pages and checks the JSON against a schema you pass in. `extract()` does not use it. See [docs/agent-integration.md](docs/agent-integration.md).
+
+```python
+extractor = PDFExtractor().config("http://127.0.0.1:8080", "issued-client-token")
+result = extractor.extract_structured(
+    "invoice.pdf",
+    schema={"invoice_number": "string", "total_amount": "number"},
+    session="invoice-1024",
+)
+print(result.data)
+```
+
+`config(server_url, server_token)` is the connection. The first argument is the Evuedit base URL. The second is the issued client token. Nothing else is required. `extract()` does not use them. `EVUEDIT_SERVER_URL` and `EVUEDIT_CLIENT_TOKEN` are a fallback when `config()` is not called.
 
 A runnable script is in `examples/basic_extract.py`.
 

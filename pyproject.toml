@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evupdf"
-version = "0.3.1"
-description = "Extract digital PDFs and classify auto-parts rows without a schema or a language model."
+version = "0.4.0"
+description = "Extract digital PDFs offline. Optional structured extraction calls an existing Evuedit agent."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -30,6 +30,8 @@ dependencies = [
     # PyMuPDF 2.x installs ML layout packages this release does not use.
     "pymupdf>=1.26,<2",
     "pydantic>=2",
+    "jsonschema>=4",
+    "websockets>=13",
 ]
 
 [project.urls]
@@ -84,5 +86,13 @@ packages = ["evupdf"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["pymupdf", "pymupdf.*"]
+module = [
+    "pymupdf",
+    "pymupdf.*",
+    "websockets",
+    "websockets.*",
+    "jsonschema",
+    "jsonschema.*",
+]
+ignore_missing_imports = true
 follow_imports = "skip"

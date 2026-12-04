@@ -20,6 +20,6 @@ The `dev` extra installs pytest, Ruff, and mypy. It is not needed to extract PDF
 
 ## PyMuPDF license
 
-PyMuPDF is dual-licensed under the GNU AGPL-3.0 or a commercial license from Artifex. EvuPDF 0.3.1 depends on PyMuPDF 1.x, from 1.26 up to but not including 2.0, so the core install stays a text-extraction library. PyMuPDF 2.x also installs layout-model packages that this version does not use.
+PyMuPDF is dual-licensed under the GNU AGPL-3.0 or a commercial license from Artifex. EvuPDF 0.4.0 depends on PyMuPDF 1.x, from 1.26 up to but not including 2.0, so the core install stays a text-extraction library. PyMuPDF 2.x also installs layout-model packages that this version does not use.
 
 See `THIRD_PARTY_NOTICES.md` before you vendor or ship an application that imports EvuPDF.
