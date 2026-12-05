@@ -1,42 +1,46 @@
-"""Python adapter for the Evuedit ``plan`` WebSocket.
+"""Adapter over the published ``evuedit-client`` package.
 
-The frame contract matches ``@evaevilp/evuedit-client`` 0.2.2. ``plan`` sends
-``{"type": "plan", "requestId", "query", "session?", "agent": "inference"}`` to
-``/v1/agent`` and waits for ``plan.result`` or ``plan.error``. EvuPDF sends
-only the inference agent. The bearer token is a client token. The official client also
-accepts the admin credential as that bearer when no client token was supplied.
+``plan(query, agent="inference")`` returns a suggestion. When that suggestion
+is the ``evuinference`` ``generate_text`` capability, EvuPDF submits that one
+job with no file upload, waits for it, and reads the text file it writes.
+Image and video modules are not submitted.
 """
 
 from __future__ import annotations
 
+import io
 import json
 import os
-from typing import Any, Protocol
-from urllib.parse import urlsplit, urlunsplit
-from uuid import uuid4
+import zipfile
+from typing import Any, NoReturn, Protocol, cast
+from urllib.parse import urlsplit
 
 from evupdf.exceptions import AgentConfigurationError, AgentConnectionError, AgentResponseError
 from evupdf.models.agent import AgentReply
 
 _DEFAULT_TIMEOUT_SECONDS = 180.0
+_JOB_TIMEOUT_SECONDS = 600.0
 _AGENT = "inference"
+_TEXT_MODULE = "evuinference"
+_TEXT_CAPABILITY = "generate_text"
 
 
-class PlannerTransport(Protocol):
-    """Send one planner frame and return the matching server frame."""
+class _PlanClient(Protocol):
+    """The ``plan`` method on ``evuedit_client.EvueditClient``."""
 
-    def exchange(
+    def plan(
         self,
-        url: str,
-        token: str,
-        message: dict[str, Any],
-        timeout: float,
+        query: str,
+        *,
+        session: str | None = None,
+        agent: str | None = None,
+        timeout: float = 180.0,
     ) -> dict[str, Any]:
-        """Return a ``plan.result`` or ``plan.error`` object."""
+        """Return the planner result object."""
 
 
 class EvueditClient:
-    """Call the existing Evuedit planner. This client does not submit jobs."""
+    """Call ``evuedit-client`` and run a suggested text-generation job."""
 
     def __init__(
         self,
@@ -44,18 +48,17 @@ class EvueditClient:
         base_url: str,
         token: str,
         timeout: float = _DEFAULT_TIMEOUT_SECONDS,
-        transport: PlannerTransport | None = None,
+        client: _PlanClient | None = None,
     ) -> None:
-        if not base_url.strip():
-            raise AgentConfigurationError("EVUEDIT_SERVER_URL is required")
-        if not token.strip():
-            raise AgentConfigurationError("An Evuedit client token is required")
         if timeout <= 0:
             raise AgentConfigurationError("timeout must be greater than zero")
-        self._base_url = base_url.strip()
-        self._token = token.strip()
+        cleaned = token.strip()
+        if not cleaned:
+            raise AgentConfigurationError("An Evuedit client token is required")
+        self.base_url = planner_base_url(base_url)
+        self._token = cleaned
         self._timeout = timeout
-        self._transport = transport if transport is not None else WebSocketTransport()
+        self._client = client
 
     @classmethod
     def from_env(cls) -> EvueditClient:
@@ -77,7 +80,7 @@ class EvueditClient:
         return cls(base_url=base_url, token=token)
 
     def plan(self, session: str | None, query: str, *, agent: str | None = None) -> AgentReply:
-        """Send ``query`` and return the raw planner text."""
+        """Send ``query`` to the inference agent and return its text."""
 
         if not query.strip():
             raise AgentConfigurationError("query is required")
@@ -85,35 +88,123 @@ class EvueditClient:
             raise AgentConfigurationError("session must be a non-empty string when provided")
         if agent not in {None, _AGENT}:
             raise AgentConfigurationError("EvuPDF uses the inference agent only")
-        message: dict[str, Any] = {
-            "type": "plan",
-            "requestId": str(uuid4()),
-            "query": query,
-            "agent": _AGENT,
-        }
-        if session is not None:
-            message["session"] = session
-        frame = self._transport.exchange(
-            agent_websocket_url(self._base_url),
-            self._token,
-            message,
-            self._timeout,
+        planned = self._call(
+            lambda: self._connection().plan(
+                query,
+                session=session,
+                agent=_AGENT,
+                timeout=self._timeout,
+            )
         )
-        return _reply(message["requestId"], frame)
+        if not isinstance(planned, dict):
+            raise AgentResponseError("Planner result did not include text output")
+        result: dict[str, Any] = planned
+        arguments = _text_job_arguments(result)
+        if arguments is not None:
+            result = {**result, "output": self._generate_text(arguments)}
+        return _reply(result)
+
+    def _call(self, action: Any) -> Any:
+        try:
+            return action()
+        except TimeoutError as exc:
+            raise AgentConnectionError("Planner request timed out") from exc
+        except OSError as exc:
+            raise AgentConnectionError("Planner connection failed") from exc
+        except Exception as exc:
+            _raise_published(exc, self._token)
+
+    def _generate_text(self, arguments: dict[str, Any]) -> str:
+        connection = self._connection()
+        submit = getattr(connection, "submit_job", None)
+        if submit is None:
+            raise AgentResponseError("The Evuedit client cannot submit the inference text job")
+        job = self._call(lambda: submit(_TEXT_MODULE, options=arguments))
+        snapshot = self._call(lambda: job.wait(poll_interval=1, timeout=_JOB_TIMEOUT_SECONDS))
+        state = snapshot.get("state") if isinstance(snapshot, dict) else None
+        if state != "succeeded":
+            detail = ""
+            if isinstance(snapshot, dict) and isinstance(snapshot.get("error"), str):
+                detail = snapshot["error"].replace(self._token, "").strip()
+            message = detail or f"Inference job ended as {state or 'unknown'}"
+            raise AgentResponseError(message)
+        payload = self._call(lambda: job.download_result(timeout=_JOB_TIMEOUT_SECONDS))
+        return _text_payload(payload)
+
+    def _connection(self) -> _PlanClient:
+        if self._client is not None:
+            return self._client
+        return _published_client(self.base_url, self._token, self._timeout)
 
 
-def agent_websocket_url(base_url: str) -> str:
-    """Return the ``/v1/agent`` WebSocket URL for an HTTP base URL."""
+def planner_base_url(base_url: str) -> str:
+    """Return the HTTP origin passed to ``evuedit-client``, without userinfo."""
 
     parsed = urlsplit(base_url.strip())
-    scheme = {"http": "ws", "https": "wss", "ws": "ws", "wss": "wss"}.get(parsed.scheme)
     host = parsed.hostname
-    if scheme is None or host is None:
+    if parsed.scheme not in {"http", "https"} or host is None:
         raise AgentConfigurationError("EVUEDIT_SERVER_URL must be an http or https URL")
     if ":" in host:
         host = f"[{host}]"
     port = f":{parsed.port}" if parsed.port is not None else ""
-    return urlunsplit((scheme, f"{host}{port}", "/v1/agent", "", ""))
+    return f"{parsed.scheme}://{host}{port}"
+
+
+def _published_client(base_url: str, token: str, timeout: float) -> _PlanClient:
+    from evuedit_client import EvueditClient as PublishedEvueditClient
+
+    published = PublishedEvueditClient(base_url=base_url, token=token, timeout=timeout)
+    return cast(_PlanClient, published)
+
+
+def _text_job_arguments(result: dict[str, Any]) -> dict[str, Any] | None:
+    for step in _objects(result.get("steps")):
+        if step.get("module") != _TEXT_MODULE:
+            continue
+        arguments = step.get("arguments")
+        if isinstance(arguments, dict) and arguments.get("capability") == _TEXT_CAPABILITY:
+            return arguments
+    output = result.get("output")
+    if not isinstance(output, str) or _TEXT_MODULE not in output:
+        return None
+    found = _first_object(output)
+    if found is not None and found.get("capability") == _TEXT_CAPABILITY:
+        return found
+    return None
+
+
+def _first_object(text: str) -> dict[str, Any] | None:
+    decoder = json.JSONDecoder()
+    for index, character in enumerate(text):
+        if character != "{":
+            continue
+        try:
+            value, _end = decoder.raw_decode(text, index)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return None
+
+
+def _text_payload(payload: Any) -> str:
+    if isinstance(payload, str):
+        return payload
+    if not isinstance(payload, (bytes, bytearray)):
+        raise AgentResponseError("Inference job did not return text")
+    data = bytes(payload)
+    if data.startswith(b"PK"):
+        return _zip_text(data)
+    return data.decode("utf-8")
+
+
+def _zip_text(data: bytes) -> str:
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = [name for name in archive.namelist() if name.endswith((".txt", ".json"))]
+        chosen = names[0] if names else next(iter(archive.namelist()), "")
+        if not chosen:
+            raise AgentResponseError("Inference job returned an empty archive")
+        return archive.read(chosen).decode("utf-8")
 
 
 def _names(value: Any) -> list[str]:
@@ -128,74 +219,27 @@ def _objects(value: Any) -> list[dict[str, Any]]:
     return [item for item in value if isinstance(item, dict)]
 
 
-def _reply(request_id: str, frame: dict[str, Any]) -> AgentReply:
-    kind = frame.get("type")
-    if kind == "plan.error":
-        detail = frame.get("error")
-        message = detail if isinstance(detail, str) and detail else "Planner request failed"
-        raise AgentResponseError(message)
-    if kind != "plan.result":
-        raise AgentResponseError("Planner returned an unrecognized response")
-    output = frame.get("output")
+def _reply(result: dict[str, Any]) -> AgentReply:
+    request_id = result.get("requestId")
+    output = result.get("output")
+    if not isinstance(request_id, str) or not request_id:
+        raise AgentResponseError("Planner result did not include a request id")
     if not isinstance(output, str):
         raise AgentResponseError("Planner result did not include text output")
     return AgentReply(
         request_id=request_id,
         output=output,
-        agents=_names(frame.get("agents")),
-        steps=_objects(frame.get("steps")),
+        agents=_names(result.get("agents")),
+        steps=_objects(result.get("steps")),
     )
 
 
-class WebSocketTransport:
-    """Speak the planner handshake with the ``websockets`` sync client."""
+def _raise_published(exc: Exception, token: str) -> NoReturn:
+    from evuedit_client import EvueditAPIError
 
-    def exchange(
-        self,
-        url: str,
-        token: str,
-        message: dict[str, Any],
-        timeout: float,
-    ) -> dict[str, Any]:
-        from websockets.exceptions import ConnectionClosed, InvalidStatus
-        from websockets.sync.client import connect
-
-        request_id = message["requestId"]
-        try:
-            with connect(
-                url,
-                additional_headers={"Authorization": f"Bearer {token}"},
-                open_timeout=timeout,
-                close_timeout=5,
-                proxy=None,
-            ) as socket:
-                socket.send(json.dumps(message))
-                while True:
-                    raw = socket.recv(timeout=timeout)
-                    frame = _frame(raw)
-                    if frame.get("requestId") not in {None, request_id}:
-                        continue
-                    if frame.get("type") in {"plan.result", "plan.error"}:
-                        return frame
-        except TimeoutError as exc:
-            raise AgentConnectionError("Planner request timed out") from exc
-        except InvalidStatus as exc:
-            raise AgentConnectionError(
-                f"Planner connection failed with HTTP {exc.response.status_code}"
-            ) from exc
-        except ConnectionClosed as exc:
-            raise AgentConnectionError("Planner connection closed before a result") from exc
-        except OSError as exc:
-            raise AgentConnectionError("Planner connection failed") from exc
-        raise AgentConnectionError("Planner connection closed before a result")
-
-
-def _frame(raw: str | bytes) -> dict[str, Any]:
-    text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
-    try:
-        frame = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise AgentResponseError("Server returned an invalid planner response") from exc
-    if not isinstance(frame, dict):
-        raise AgentResponseError("Server returned an invalid planner response")
-    return frame
+    if isinstance(exc, EvueditAPIError):
+        message = str(exc).replace(token, "").strip() or "Planner request failed"
+        if getattr(exc, "code", None) == "plan_error":
+            raise AgentResponseError(message) from exc
+        raise AgentConnectionError("Planner connection failed") from exc
+    raise AgentConnectionError("Planner connection failed") from exc

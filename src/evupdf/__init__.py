@@ -32,11 +32,12 @@ from evupdf.models import (
     StructuredExtraction,
     TextBlock,
 )
+from evupdf.schema.gutachten import GUTACHTEN_SCHEMA
 
 try:
     __version__ = version("evupdf")
 except PackageNotFoundError:
-    __version__ = "0.4.0"
+    __version__ = "0.5.0"
 
 __author__ = "Shubham Meena"
 __email__ = "shubham.iit17@gmail.com"
@@ -56,6 +57,7 @@ __all__ = [
     "ExtractionWarning",
     "ExtractorConfig",
     "FileValidationError",
+    "GUTACHTEN_SCHEMA",
     "InvalidPDFError",
     "PDFExtractor",
     "PDFTooLargeError",

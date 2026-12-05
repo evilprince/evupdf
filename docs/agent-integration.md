@@ -2,7 +2,7 @@
 
 Structured extraction is optional. `PDFExtractor.extract()` does not read agent settings and does not open a network connection. `extract_structured()` sends the raw pages to an existing Evuedit planner and validates the text it returns.
 
-The transport below is the `plan` method in `@evaevilp/evuedit-client` 0.2.2. EvuPDF does not submit jobs, create a second agent service, or call an LLM provider directly.
+The connection is the published `evuedit-client` 0.1.0 package. EvuPDF calls `plan(query, agent="inference")`. When that plan suggests the `evuinference` `generate_text` job, EvuPDF submits that job with no file, waits for it, and reads the text file it writes. Image and video jobs are not submitted.
 
 ## Connection
 
@@ -27,7 +27,7 @@ No other credential is sent. EvuPDF does not call the admin token API.
 
 `EVUEDIT_SERVER_URL` and `EVUEDIT_CLIENT_TOKEN` are used only when `config()` was not called. `EVUEDIT_SERVER_TOKEN` is accepted as that bearer only when the client token variable is unset.
 
-`output` is text. EvuPDF sets `agent` to `inference` on every plan call and rejects any other agent name. A returned `agents` or `steps` list is kept on the reply. EvuPDF asks for JSON in `query` and accepts only JSON, or one fenced JSON block, in `output`. Prose around the JSON is rejected. The raw text is kept on the result and on `AgentResponseError.output`. It is not copied into the exception message.
+`output` is text. EvuPDF sets `agent` to `inference` on every plan call and rejects any other agent name. A returned `agents` or `steps` list is kept on the reply. EvuPDF asks for JSON in `query`. `output` may be that JSON, one fenced block, or one JSON object with a short note around it. Two JSON values are rejected. The raw text is kept on the result and on `AgentResponseError.output`. It is not copied into the exception message.
 
 Tokens and authorization headers are not written to logs or error messages.
 
@@ -87,4 +87,14 @@ result = extractor.extract_structured(
 )
 print(result.data)
 print(result.document.page_count)
+```
+
+## Gutachten
+
+`extract_gutachten()` sends the English appraisal schema and a fixed instruction list. The instructions tell the inference agent to copy printed values, to keep one Ersatzteile row per spare part, and to leave missing prices null. They refuse a parts-catalog lookup, a full vehicle inventory built from equipment codes, and a Restwert calculated from replacement minus repair.
+
+EvuPDF checks the reply against the schema. It then replaces `PBCchecklist` from the returned `products` and sets `salesChannels.finalPrice` from a printed `residualPrice`. Handler, auction, and private channels stay null. There is no `translation` object.
+
+```python
+result = extractor.extract_gutachten("gutachten.pdf", session="gutachten-1")
 ```

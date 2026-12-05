@@ -11,6 +11,7 @@ from typing import Literal
 
 from evupdf.models.parts import PartLine, PartsDocument
 from evupdf.models.structured import StructuredData
+from evupdf.structure.datparts import iter_dat_parts
 
 _COLUMN_ALIASES = {
     "part no": "part_number",
@@ -23,6 +24,7 @@ _COLUMN_ALIASES = {
     "article number": "part_number",
     "sku": "part_number",
     "leit nr": "part_number",
+    "dvn": "part_number",
     "material code": "part_number",
     "material no": "part_number",
     "spare part no": "part_number",
@@ -127,6 +129,7 @@ def classify_parts(data: StructuredData, page_text: str = "") -> PartsDocument:
 
     lines = [line for table in data.tables for line in _lines_from_table(table)]
     lines.extend(_new_lines(_lines_from_parts_list(page_text), lines))
+    lines.extend(_new_lines(_lines_from_dat(page_text), lines))
     header, unmapped, lone = _header_fields(data.fields)
     if not lines and _has_identity(lone):
         lines.append(_line_from_values(lone))
@@ -148,6 +151,25 @@ def normalize_label(label: str) -> str:
 
 _PART_CODE = re.compile(r"^(?:KN|\d{4})$")
 _TRAILING_PRICE = re.compile(r"\s(?P<price>\d+\.\d{2})(?P<star>\*)?\s*$")
+
+
+def _lines_from_dat(page_text: str) -> list[PartLine]:
+    lines: list[PartLine] = []
+    for item in iter_dat_parts(page_text):
+        quantity = item["quantity"]
+        unit_price = item["unit_price"]
+        line_total = item["line_total"]
+        lines.append(
+            PartLine(
+                part_number=item["dvn"],
+                oem_number=item["etn"],
+                description=item["description"],
+                quantity=_parse_number("quantity", quantity) if quantity else None,
+                unit_price=_parse_number("unit_price", unit_price) if unit_price else None,
+                line_total=_parse_number("line_total", line_total) if line_total else None,
+            )
+        )
+    return lines
 
 
 def _lines_from_parts_list(page_text: str) -> list[PartLine]:

@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from tests.pdf_factory import write_pdf
 
-from evupdf.agent.evuedit import EvueditClient, WebSocketTransport, agent_websocket_url
+from evupdf.agent.evuedit import EvueditClient, planner_base_url
 from evupdf.agent.query import build_payloads, dump_query
 from evupdf.agent.structured import run_structured_extraction
 from evupdf.exceptions import (
@@ -40,25 +40,23 @@ class ScriptedAgent:
         return AgentReply(request_id=f"req-{len(self.calls)}", output=self.outputs.pop(0))
 
 
-class RecordingTransport:
-    def __init__(self, frame: dict[str, Any]) -> None:
-        self.frame = frame
-        self.url = ""
-        self.token = ""
-        self.message: dict[str, Any] = {}
+class RecordingPlan:
+    """Stand-in for ``evuedit_client.EvueditClient.plan``."""
 
-    def exchange(
+    def __init__(self, result: dict[str, Any]) -> None:
+        self.result = result
+        self.calls: list[dict[str, Any]] = []
+
+    def plan(
         self,
-        url: str,
-        token: str,
-        message: dict[str, Any],
-        timeout: float,
+        query: str,
+        *,
+        session: str | None = None,
+        agent: str | None = None,
+        timeout: float = 180.0,
     ) -> dict[str, Any]:
-        self.url = url
-        self.token = token
-        self.message = message
-        del timeout
-        return self.frame
+        self.calls.append({"query": query, "session": session, "agent": agent, "timeout": timeout})
+        return self.result
 
 
 def _document(*texts: str) -> ExtractionResult:
@@ -127,14 +125,33 @@ def test_convenience_schema_and_fenced_json() -> None:
     assert agent.agent == "inference"
 
 
-def test_prose_around_json_is_rejected() -> None:
-    agent = ScriptedAgent(['Here is the data: {"invoice_number": "INV-1"}'])
+def test_one_json_object_inside_prose_is_accepted() -> None:
+    fenced = ScriptedAgent(['Here is the data:\n```json\n{"invoice_number": "INV-1"}\n```'])
+    plain = ScriptedAgent(['Here is the data: {"invoice_number": "INV-1"}'])
+
+    fenced_result = run_structured_extraction(
+        _document("Invoice"),
+        {"invoice_number": "string"},
+        client=fenced,
+    )
+    plain_result = run_structured_extraction(
+        _document("Invoice"),
+        {"invoice_number": "string"},
+        client=plain,
+    )
+
+    assert fenced_result.data == {"invoice_number": "INV-1"}
+    assert plain_result.data == {"invoice_number": "INV-1"}
+
+
+def test_two_json_objects_are_rejected() -> None:
+    agent = ScriptedAgent(['{"invoice_number": "INV-1"} {"invoice_number": "INV-2"}'])
 
     with pytest.raises(AgentResponseError, match="not valid JSON") as caught:
         run_structured_extraction(_document("Invoice"), {"invoice_number": "string"}, client=agent)
 
     assert "INV-1" not in str(caught.value)
-    assert caught.value.output.startswith("Here is the data")
+    assert "INV-2" not in str(caught.value)
 
 
 def test_schema_mismatch_names_the_field() -> None:
@@ -196,40 +213,37 @@ def test_one_oversized_page_is_not_truncated() -> None:
 
 
 def test_plan_frame_omits_an_empty_session_and_keeps_the_token_out_of_the_query() -> None:
-    transport = RecordingTransport({"type": "plan.result", "output": "{}"})
+    published = RecordingPlan({"requestId": "req-1", "output": "{}"})
     client = EvueditClient(
         base_url="http://user:secret@localhost:8080/foo",
         token="secret-token",
-        transport=transport,
+        client=published,
     )
 
-    reply = client.plan(None, "{\"contract_version\": \"1.0\"}")
+    reply = client.plan(None, '{"contract_version": "1.0"}')
 
     assert reply.output == "{}"
-    assert set(transport.message) == {"type", "requestId", "query", "agent"}
-    assert transport.message["agent"] == "inference"
-    assert transport.message["type"] == "plan"
-    assert transport.url == "ws://localhost:8080/v1/agent"
-    assert "secret" not in transport.url
-    assert "secret-token" not in transport.message["query"]
+    assert client.base_url == "http://localhost:8080"
+    assert "secret" not in client.base_url
+    assert published.calls[0]["session"] is None
+    assert published.calls[0]["agent"] == "inference"
+    assert "secret-token" not in published.calls[0]["query"]
 
 
 def test_connection_sends_only_the_url_and_token() -> None:
-    transport = RecordingTransport({"type": "plan.result", "output": "{}"})
+    published = RecordingPlan({"requestId": "req-1", "output": "{}"})
     client = EvueditClient(
         base_url="https://agent.example/custom",
         token="issued-client-token",
-        transport=transport,
+        client=published,
     )
 
-    client.plan("gutachten1", "{\"contract_version\": \"1.0\"}", agent="inference")
+    client.plan("gutachten1", '{"contract_version": "1.0"}', agent="inference")
 
-    assert transport.url == "wss://agent.example/v1/agent"
-    assert transport.token == "issued-client-token"
-    assert set(transport.message) == {"type", "requestId", "query", "session", "agent"}
-    assert transport.message["session"] == "gutachten1"
-    assert transport.message["agent"] == "inference"
-    assert "issued-client-token" not in transport.message["query"]
+    assert client.base_url == "https://agent.example"
+    assert published.calls[0]["session"] == "gutachten1"
+    assert published.calls[0]["agent"] == "inference"
+    assert "issued-client-token" not in published.calls[0]["query"]
 
 
 @pytest.mark.parametrize("agent_name", ["image", "video", "audio"])
@@ -237,17 +251,17 @@ def test_only_the_inference_agent_is_accepted(agent_name: str) -> None:
     client = EvueditClient(
         base_url="http://127.0.0.1:8080",
         token="issued-client-token",
-        transport=RecordingTransport({"type": "plan.result", "output": "{}"}),
+        client=RecordingPlan({"requestId": "req-1", "output": "{}"}),
     )
 
     with pytest.raises(AgentConfigurationError, match="inference agent only"):
-        client.plan(None, "{\"ok\": true}", agent=agent_name)
+        client.plan(None, '{"ok": true}', agent=agent_name)
 
 
 def test_inference_agent_is_sent_and_plan_steps_are_kept() -> None:
-    transport = RecordingTransport(
+    published = RecordingPlan(
         {
-            "type": "plan.result",
+            "requestId": "req-1",
             "output": "{}",
             "agents": ["inference"],
             "steps": [{"agent": "inference", "module": "evuinference"}],
@@ -256,27 +270,220 @@ def test_inference_agent_is_sent_and_plan_steps_are_kept() -> None:
     client = EvueditClient(
         base_url="http://127.0.0.1:8080",
         token="secret-token",
-        transport=transport,
+        client=published,
     )
 
-    reply = client.plan(None, "{\"ok\": true}", agent="inference")
+    reply = client.plan(None, '{"ok": true}', agent="inference")
 
-    assert transport.message["agent"] == "inference"
-    assert "agents" not in transport.message
+    assert published.calls[0]["agent"] == "inference"
     assert reply.agents == ["inference"]
     assert reply.steps[0]["module"] == "evuinference"
 
 
+def test_generate_text_suggestion_is_submitted_and_its_file_is_the_output() -> None:
+    class TextJob:
+        def __init__(self) -> None:
+            self.module = ""
+            self.options: dict[str, Any] = {}
+            self.files: object = None
+
+        def plan(
+            self,
+            query: str,
+            *,
+            session: str | None = None,
+            agent: str | None = None,
+            timeout: float = 180.0,
+        ) -> dict[str, Any]:
+            del query, session, agent, timeout
+            return {
+                "requestId": "req-1",
+                "output": "Suggested module: evuinference\n",
+                "steps": [
+                    {
+                        "agent": "inference",
+                        "module": "evuinference",
+                        "arguments": {"capability": "generate_text", "prompt": "extract"},
+                    }
+                ],
+            }
+
+        def submit_job(
+            self,
+            module: str,
+            options: dict[str, Any] | None = None,
+            files: object = None,
+            timeout: float | None = None,
+        ) -> TextJob:
+            del timeout
+            self.module = module
+            self.options = options or {}
+            self.files = files
+            return self
+
+        def wait(
+            self,
+            *,
+            poll_interval: float = 1.0,
+            timeout: float | None = None,
+        ) -> dict[str, str]:
+            del poll_interval, timeout
+            return {"state": "succeeded"}
+
+        def download_result(
+            self,
+            output_path: str | None = None,
+            timeout: float | None = None,
+        ) -> bytes:
+            del output_path, timeout
+            return b'{"Manufacturer": "Audi"}'
+
+    job = TextJob()
+    reply = EvueditClient(
+        base_url="http://127.0.0.1:8080",
+        token="secret-token",
+        client=job,
+    ).plan("gutachten-1", '{"ok": true}')
+
+    assert job.module == "evuinference"
+    assert job.files is None
+    assert job.options["capability"] == "generate_text"
+    assert reply.output == '{"Manufacturer": "Audi"}'
+
+
+def test_suggestion_text_without_steps_still_runs_the_text_job() -> None:
+    class TextJob:
+        def __init__(self) -> None:
+            self.options: dict[str, Any] = {}
+
+        def plan(
+            self,
+            query: str,
+            *,
+            session: str | None = None,
+            agent: str | None = None,
+            timeout: float = 180.0,
+        ) -> dict[str, Any]:
+            del query, session, agent, timeout
+            return {
+                "requestId": "req-1",
+                "output": (
+                    "Suggested module: evuinference\n"
+                    'Arguments:\n{"capability": "generate_text"}\n'
+                ),
+            }
+
+        def submit_job(
+            self,
+            module: str,
+            options: dict[str, Any] | None = None,
+            files: object = None,
+            timeout: float | None = None,
+        ) -> TextJob:
+            del module, files, timeout
+            self.options = options or {}
+            return self
+
+        def wait(
+            self,
+            *,
+            poll_interval: float = 1.0,
+            timeout: float | None = None,
+        ) -> dict[str, str]:
+            del poll_interval, timeout
+            return {"state": "succeeded"}
+
+        def download_result(
+            self,
+            output_path: str | None = None,
+            timeout: float | None = None,
+        ) -> bytes:
+            del output_path, timeout
+            return b"{}"
+
+    job = TextJob()
+    EvueditClient(base_url="http://127.0.0.1:8080", token="secret-token", client=job).plan(
+        None,
+        '{"ok": true}',
+    )
+
+    assert job.options["capability"] == "generate_text"
+
+
+def test_failed_inference_job_hides_the_token() -> None:
+    class FailedJob:
+        def plan(
+            self,
+            query: str,
+            *,
+            session: str | None = None,
+            agent: str | None = None,
+            timeout: float = 180.0,
+        ) -> dict[str, Any]:
+            del query, session, agent, timeout
+            return {
+                "requestId": "req-1",
+                "output": "",
+                "steps": [
+                    {
+                        "module": "evuinference",
+                        "arguments": {"capability": "generate_text"},
+                    }
+                ],
+            }
+
+        def submit_job(
+            self,
+            module: str,
+            options: dict[str, Any] | None = None,
+            files: object = None,
+            timeout: float | None = None,
+        ) -> FailedJob:
+            del module, options, files, timeout
+            return self
+
+        def wait(
+            self,
+            *,
+            poll_interval: float = 1.0,
+            timeout: float | None = None,
+        ) -> dict[str, str]:
+            del poll_interval, timeout
+            return {"state": "failed", "error": "model failed secret-token"}
+
+    with pytest.raises(AgentResponseError, match="model failed") as caught:
+        EvueditClient(
+            base_url="http://127.0.0.1:8080",
+            token="secret-token",
+            client=FailedJob(),
+        ).plan(None, '{"ok": true}')
+
+    assert "secret-token" not in str(caught.value)
+
+
 def test_plan_error_does_not_echo_the_bearer_token() -> None:
-    transport = RecordingTransport({"type": "plan.error", "error": "Planner request failed"})
+    from evuedit_client import EvueditAPIError
+
+    class FailingPlan:
+        def plan(
+            self,
+            query: str,
+            *,
+            session: str | None = None,
+            agent: str | None = None,
+            timeout: float = 180.0,
+        ) -> dict[str, Any]:
+            del query, session, agent, timeout
+            raise EvueditAPIError("Planner request failed secret-token", code="plan_error")
+
     client = EvueditClient(
         base_url="http://127.0.0.1:8080",
         token="secret-token",
-        transport=transport,
+        client=FailingPlan(),
     )
 
     with pytest.raises(AgentResponseError, match="Planner request failed") as caught:
-        client.plan("invoice-1024", "{\"ok\": true}")
+        client.plan("invoice-1024", '{"ok": true}')
 
     assert "secret-token" not in str(caught.value)
 
@@ -290,8 +497,9 @@ def test_from_env_requires_a_url_and_token(monkeypatch: pytest.MonkeyPatch) -> N
         EvueditClient.from_env()
 
 
-def test_websocket_url_uses_the_agent_path() -> None:
-    assert agent_websocket_url("https://agent.example/custom") == "wss://agent.example/v1/agent"
+def test_planner_base_url_drops_userinfo_and_path() -> None:
+    assert planner_base_url("https://agent.example/custom") == "https://agent.example"
+    assert planner_base_url("http://user:secret@localhost:8080/foo") == "http://localhost:8080"
 
 
 def test_extract_structured_keeps_the_local_document(tmp_path: Path) -> None:
@@ -359,44 +567,10 @@ def test_config_rejects_a_blank_server_token() -> None:
         PDFExtractor().config("http://127.0.0.1:8080", " ")
 
 
-def test_local_websocket_returns_plan_result() -> None:
-    import threading
-
-    from websockets.sync.server import serve
-
-    def handler(connection: Any) -> None:
-        message = json.loads(connection.recv())
-        authorization = connection.request.headers["Authorization"]
-        assert authorization == "Bearer secret-token"
-        connection.send(
-            json.dumps(
-                {
-                    "type": "plan.result",
-                    "requestId": message["requestId"],
-                    "output": "{\"invoice_number\": \"INV-1\"}",
-                }
-            )
-        )
-
-    with serve(handler, "127.0.0.1", 0) as server:
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        port = server.socket.getsockname()[1]
-        reply = EvueditClient(
-            base_url=f"http://127.0.0.1:{port}",
-            token="secret-token",
-            timeout=5,
-            transport=WebSocketTransport(),
-        ).plan("invoice-1024", "{\"ok\": true}")
-        server.shutdown()
-
-    assert json.loads(reply.output) == {"invoice_number": "INV-1"}
-
-
 def test_closed_port_reports_a_connection_error_without_the_token() -> None:
     client = EvueditClient(base_url="http://127.0.0.1:9", token="secret-token", timeout=1)
 
     with pytest.raises(AgentConnectionError) as caught:
-        client.plan(None, "{\"ok\": true}")
+        client.plan(None, '{"ok": true}')
 
     assert "secret-token" not in str(caught.value)

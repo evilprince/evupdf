@@ -21,13 +21,15 @@ print(parts.lines[0])
 
 A printed `LEIT-NR` / `BEZEICHNUNG` / `TEILE-NR` / `PREIS` list is read as parts rows. Quantity stays `null` when that row does not print one.
 
+A DAT `ERSATZTEILE` calculation is read the same way: one printed line becomes one part. `DVN` is `part_number`, the ETN is `oem_number`, and `73,15` is `73.15`. A line with no ETN keeps `oem_number` null. Labor, paint, and Nebenkosten lines are not parts. Aligned calculation rows stay one part per row instead of using the first part as a table header.
+
 Raw `data.fields` and `data.tables` are unchanged.
 
 ## Line fields
 
 | Printed header | Field |
 | --- | --- |
-| Part No, Part Number, P/N, Article, Item Code, SKU, LEIT-NR | `part_number` |
+| Part No, Part Number, P/N, Article, Item Code, SKU, LEIT-NR, DVN | `part_number` |
 | OEM No, OE Number, TEILE-NR, ETN | `oem_number` |
 | Description, Part Name, Particulars, Bezeichnung | `description` |
 | Brand, Make, Manufacturer | `brand` |

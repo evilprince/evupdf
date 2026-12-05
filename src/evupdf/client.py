@@ -14,6 +14,12 @@ from evupdf.exceptions import AgentConfigurationError
 from evupdf.extractors.pymupdf import PyMuPDFExtractor
 from evupdf.models.agent import StructuredExtraction
 from evupdf.models.extraction import ExtractionResult
+from evupdf.schema.gutachten import (
+    GUTACHTEN_INSTRUCTIONS,
+    GUTACHTEN_LIST_PATHS,
+    GUTACHTEN_SCHEMA,
+    finish_gutachten,
+)
 from evupdf.utils.files import validate_pdf_path
 
 
@@ -152,4 +158,50 @@ class PDFExtractor:
             client=client,
             session=session,
             max_query_chars=max_query_chars,
+        )
+
+    def extract_gutachten(
+        self,
+        path: str | Path,
+        *,
+        session: str | None = None,
+        password: str | None = None,
+        agent: AgentClient | None = None,
+        max_query_chars: int = DEFAULT_MAX_QUERY_CHARS,
+    ) -> StructuredExtraction:
+        """Extract an autoparts Gutachten and fill the English appraisal schema.
+
+        ``extract`` still runs locally, including one row per printed
+        Ersatzteile part. The inference agent then receives those pages with
+        the Gutachten instructions. EvuPDF does not call a parts catalog.
+        Missing prices stay null. The category checklist and the Teileauktion
+        channel are applied after the reply, and only a printed residual
+        price sets that channel.
+
+        Raises:
+            AgentConfigurationError: The session, query limit, or agent
+                environment is unusable.
+            AgentConnectionError: The planner connection failed.
+            AgentResponseError: The planner text was not JSON.
+            SchemaValidationError: The output missed the schema, or chunks
+                disagreed.
+            DocumentTooLargeError: A single page exceeds ``max_query_chars``.
+        """
+
+        document = self.extract(path, password=password)
+        if agent is not None:
+            client: AgentClient = agent
+        elif self._server_url and self._server_token:
+            client = EvueditClient(base_url=self._server_url, token=self._server_token)
+        else:
+            client = EvueditClient.from_env()
+        return run_structured_extraction(
+            document,
+            GUTACHTEN_SCHEMA,
+            client=client,
+            session=session,
+            max_query_chars=max_query_chars,
+            instructions=GUTACHTEN_INSTRUCTIONS,
+            list_paths=GUTACHTEN_LIST_PATHS,
+            postprocess=finish_gutachten,
         )

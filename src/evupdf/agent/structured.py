@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Protocol
 
 from evupdf.agent.merge import merge_values
@@ -28,6 +28,9 @@ def run_structured_extraction(
     client: AgentClient,
     session: str | None = None,
     max_query_chars: int = DEFAULT_MAX_QUERY_CHARS,
+    instructions: Sequence[str] | None = None,
+    list_paths: frozenset[str] = frozenset(),
+    postprocess: Callable[[Any], Any] | None = None,
 ) -> StructuredExtraction:
     """Validate ``schema``, query the planner, and merge chunk results."""
 
@@ -37,7 +40,12 @@ def run_structured_extraction(
         raise AgentConfigurationError("max_query_chars must be positive")
 
     json_schema = normalize_schema(schema)
-    payloads = build_payloads(document, json_schema, max_query_chars=max_query_chars)
+    payloads = build_payloads(
+        document,
+        json_schema,
+        max_query_chars=max_query_chars,
+        instructions=instructions,
+    )
     replies: list[AgentReply] = []
     parsed: list[Any] = []
     for payload in payloads:
@@ -45,11 +53,13 @@ def run_structured_extraction(
         replies.append(reply)
         parsed.append(_parse_reply(reply))
 
-    merged, conflicts = merge_values(parsed)
+    merged, conflicts = merge_values(parsed, list_paths=list_paths)
     if conflicts:
         first = conflicts[0]
         path = str(first["path"])
         raise SchemaValidationError(f"{path}: chunks disagree", path=path, conflicts=conflicts)
+    if postprocess is not None:
+        merged = postprocess(merged)
     validate_instance(merged, json_schema)
     return StructuredExtraction(
         document=document,

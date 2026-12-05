@@ -12,6 +12,7 @@ import re
 from typing import NamedTuple
 
 from evupdf.models.table import ExtractedTable
+from evupdf.structure.datparts import parse_dat_part
 from evupdf.structure.fields import parse_key_values
 from evupdf.structure.tables import table_from_grid
 
@@ -177,6 +178,31 @@ def _table_from_band(
     table_index: int,
     preserve_coordinates: bool,
 ) -> ExtractedTable | None:
+    dat_rows = _dat_rows(rows)
+    if dat_rows is not None:
+        columns = ["dvn", "etn", "description", "quantity", "unit_price", "line_total"]
+        grid: list[list[str | None]] = [list(columns)]
+        for item in dat_rows:
+            grid.append(
+                [
+                    item["dvn"],
+                    item["etn"],
+                    item["description"],
+                    item["quantity"],
+                    item["unit_price"],
+                    item["line_total"],
+                ]
+            )
+        boxes = [segment.bbox for row in rows for segment in row.segments]
+        bbox = _band_bbox(boxes) if preserve_coordinates else None
+        return table_from_grid(
+            table_id=f"p{page_number}_t{table_index}",
+            page_number=page_number,
+            bbox=bbox,
+            columns=columns,
+            grid=grid,
+            header_in_grid=True,
+        )
     use_header = _header_row(rows[0])
     columns = [segment.text for segment in rows[0].segments] if use_header else []
     boxes = [segment.bbox for row in rows for segment in row.segments]
@@ -197,6 +223,24 @@ def _table_from_band(
         columns=columns,
         grid=[[segment.text for segment in row.segments] for row in rows],
         header_in_grid=use_header,
+    )
+
+
+def _dat_rows(rows: list[_Row]) -> list[dict[str, str | None]] | None:
+    parsed = [parse_dat_part(" ".join(segment.text for segment in row.segments)) for row in rows]
+    if len(parsed) < 2 or any(item is None for item in parsed):
+        return None
+    return [item for item in parsed if item is not None]
+
+
+def _band_bbox(
+    boxes: list[tuple[float, float, float, float]],
+) -> tuple[float, float, float, float]:
+    return (
+        min(box[0] for box in boxes),
+        min(box[1] for box in boxes),
+        max(box[2] for box in boxes),
+        max(box[3] for box in boxes),
     )
 
 

@@ -5,13 +5,18 @@ from __future__ import annotations
 from typing import Any
 
 
-def merge_values(values: list[Any]) -> tuple[Any, list[dict[str, Any]]]:
+def merge_values(
+    values: list[Any],
+    *,
+    list_paths: frozenset[str] = frozenset(),
+) -> tuple[Any, list[dict[str, Any]]]:
     """Merge chunk results.
 
     A missing or null value does not replace a present value. Two different
     present values are recorded and the first one is kept only so the caller
     can still see a candidate. Callers must reject the result when the
-    conflict list is not empty.
+    conflict list is not empty. A path in ``list_paths`` concatenates lists
+    instead of treating them as one value.
     """
 
     if not values:
@@ -19,7 +24,7 @@ def merge_values(values: list[Any]) -> tuple[Any, list[dict[str, Any]]]:
     merged = values[0]
     conflicts: list[dict[str, Any]] = []
     for item in values[1:]:
-        merged = _merge(merged, item, [], conflicts)
+        merged = _merge(merged, item, [], conflicts, list_paths)
     return merged, conflicts
 
 
@@ -28,6 +33,7 @@ def _merge(
     right: Any,
     path: list[str],
     conflicts: list[dict[str, Any]],
+    list_paths: frozenset[str],
 ) -> Any:
     if left is None:
         return right
@@ -39,7 +45,12 @@ def _merge(
             if key not in combined:
                 combined[key] = value
                 continue
-            combined[key] = _merge(combined[key], value, [*path, key], conflicts)
+            child = [*path, key]
+            listed = ".".join(child) in list_paths
+            if listed and isinstance(combined[key], list) and isinstance(value, list):
+                combined[key] = [*combined[key], *value]
+                continue
+            combined[key] = _merge(combined[key], value, child, conflicts, list_paths)
         return combined
     if left == right:
         return left

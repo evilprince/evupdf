@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.4.0 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR, export embedded images, or call a language model.
+Version 0.5.0 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR or export embedded images. Structured extraction can call an existing Evuedit inference agent.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -120,6 +120,13 @@ result = extractor.extract_structured(
 print(result.data)
 ```
 
+An autoparts Gutachten uses the English appraisal schema. The inference agent receives the pages and the appraisal rules. EvuPDF then fills the category checklist from the returned products and applies the Teileauktion band only when a residual price is present. A missing Restwert stays null. The call does not look up a parts catalog.
+
+```python
+result = extractor.extract_gutachten("gutachten.pdf", session="gutachten-1")
+print(result.data["Manufacturer"], result.data["prices"]["repaircost"])
+```
+
 `config(server_url, server_token)` is the connection. The first argument is the Evuedit base URL. The second is the issued client token. Nothing else is required. `extract()` does not use them. `EVUEDIT_SERVER_URL` and `EVUEDIT_CLIENT_TOKEN` are a fallback when `config()` is not called.
 
 A runnable script is in `examples/basic_extract.py`.
@@ -181,7 +188,7 @@ All of these inherit from `EvuPDFError`.
 - OCR, including Tesseract
 - Tables whose columns neither line up nor have ruling lines
 - Embedded image export
-- AI classification or a caller-supplied JSON Schema
+- A parts catalog lookup, a guessed dealer price, or a translated copy of the appraisal
 - A command-line interface and an HTTP API
 
 Those are later milestones. Optional extras such as `evupdf[ocr]` are not published yet, because the features they would install are not implemented.

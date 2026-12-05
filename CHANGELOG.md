@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+## 0.5.0 — 2026-12-05
+
+### Added
+
+- `PDFExtractor.extract_gutachten()` sends an autoparts appraisal to the Evuedit inference agent with the English Gutachten schema.
+- DAT `ERSATZTEILE` rows stay one part per line, with the printed ETN and a dot decimal price.
+- The category checklist is built from returned products. The Teileauktion channel is set only when a residual price is present.
+- Structured extraction calls `evuedit-client` 0.1.0. A suggested `evuinference` `generate_text` job is submitted and its text file is the appraisal JSON. Image and video jobs are not submitted.
+
+### Fixed
+
+- A mileage returned as a number is stored as text. A category returned as one string is stored as the matching tag or as a one-item category list.
+
 ## 0.4.0 — 2026-12-03
 
 ### Added
