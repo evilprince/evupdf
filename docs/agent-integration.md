@@ -68,7 +68,7 @@ A flat schema such as `{"invoice_number": "string", "issued": "date"}` becomes a
 
 The default query limit is 80,000 characters. Pages are packed in order into queries that fit. A single page that does not fit raises `DocumentTooLargeError`; the page text is not cut down.
 
-Each chunk is a separate `plan` call. The caller session is reused when one was provided. Null fields can be filled by a later chunk. Two different present values raise `SchemaValidationError` and keep both values on `conflicts`. The local extraction remains available on the returned `document` when validation succeeds.
+Each chunk is a separate `plan` call. The caller session is reused when one was provided. Null fields can be filled by a later chunk. For `extract_structured()`, two different present values raise `SchemaValidationError` and keep both values on `conflicts`. `extract_gutachten()` keeps the first value, lists the disagreement under `validationMetadata.contradictions`, and still returns the appraisal. A number and the same number written as text count as one value. The local extraction remains available on the returned `document` when validation succeeds.
 
 ## Call
 

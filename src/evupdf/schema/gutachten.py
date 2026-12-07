@@ -360,6 +360,15 @@ def blank_gutachten() -> dict[str, Any]:
     return blank
 
 
+def normalize_gutachten_chunk(value: Any) -> Any:
+    """Give one chunk the schema's scalar types before chunks are merged."""
+
+    if not isinstance(value, dict):
+        return value
+    coerced = _coerce(value, GUTACHTEN_SCHEMA)
+    return coerced if isinstance(coerced, dict) else value
+
+
 def finish_gutachten(data: Any) -> Any:
     """Apply checklist and channel rules that are not left to the model."""
 
@@ -455,6 +464,11 @@ def _coerce(value: Any, schema: dict[str, Any]) -> Any:
         parsed = _numeric_string(value)
         if parsed is not None:
             return parsed
+    if isinstance(value, str) and "string" in types:
+        text = value.strip()
+        if text == "" and "null" in types:
+            return None
+        return text
     return value
 
 
@@ -514,9 +528,7 @@ def _canonical(value: str, options: tuple[str, ...]) -> str | None:
     if not folded:
         return None
     matches = [
-        option
-        for option in options
-        if any(label.casefold() == folded for label in _labels(option))
+        option for option in options if any(label.casefold() == folded for label in _labels(option))
     ]
     unique = list(dict.fromkeys(matches))
     if len(unique) == 1:

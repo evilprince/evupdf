@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Gutachten chunks that use a number and the same text for one field are merged. A real disagreement, such as two different years, stays on `validationMetadata.contradictions` and the appraisal is still returned.
+
 ## 0.5.0 — 2026-12-05
 
 ### Added

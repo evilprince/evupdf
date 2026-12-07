@@ -31,6 +31,8 @@ def run_structured_extraction(
     instructions: Sequence[str] | None = None,
     list_paths: frozenset[str] = frozenset(),
     postprocess: Callable[[Any], Any] | None = None,
+    prepare: Callable[[Any], Any] | None = None,
+    accept_conflicts: bool = False,
 ) -> StructuredExtraction:
     """Validate ``schema``, query the planner, and merge chunk results."""
 
@@ -51,13 +53,16 @@ def run_structured_extraction(
     for payload in payloads:
         reply = client.plan(session, dump_query(payload), agent="inference")
         replies.append(reply)
-        parsed.append(_parse_reply(reply))
+        value = _parse_reply(reply)
+        parsed.append(prepare(value) if prepare is not None else value)
 
     merged, conflicts = merge_values(parsed, list_paths=list_paths)
-    if conflicts:
+    if conflicts and not accept_conflicts:
         first = conflicts[0]
         path = str(first["path"])
         raise SchemaValidationError(f"{path}: chunks disagree", path=path, conflicts=conflicts)
+    if conflicts and accept_conflicts:
+        merged = _record_conflicts(merged, conflicts)
     if postprocess is not None:
         merged = postprocess(merged)
     validate_instance(merged, json_schema)
@@ -65,8 +70,26 @@ def run_structured_extraction(
         document=document,
         data=merged,
         agent_responses=replies,
-        validation=ValidationReport(valid=True, chunk_count=len(payloads), conflicts=[]),
+        validation=ValidationReport(valid=True, chunk_count=len(payloads), conflicts=conflicts),
     )
+
+
+def _record_conflicts(data: Any, conflicts: list[dict[str, Any]]) -> Any:
+    """Keep the first value and list the disagreement on the appraisal."""
+
+    if not isinstance(data, dict):
+        return data
+    result = dict(data)
+    raw = result.get("validationMetadata")
+    meta = dict(raw) if isinstance(raw, dict) else {}
+    rows = meta.get("contradictions")
+    recorded = [item for item in rows if isinstance(item, dict)] if isinstance(rows, list) else []
+    for conflict in conflicts:
+        recorded.append({"field": str(conflict["path"]), "values": list(conflict["values"])})
+    meta["contradictions"] = recorded
+    meta["hasContradictions"] = True
+    result["validationMetadata"] = meta
+    return result
 
 
 def _parse_reply(reply: AgentReply) -> Any:

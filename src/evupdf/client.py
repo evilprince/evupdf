@@ -19,6 +19,7 @@ from evupdf.schema.gutachten import (
     GUTACHTEN_LIST_PATHS,
     GUTACHTEN_SCHEMA,
     finish_gutachten,
+    normalize_gutachten_chunk,
 )
 from evupdf.utils.files import validate_pdf_path
 
@@ -176,15 +177,15 @@ class PDFExtractor:
         the Gutachten instructions. EvuPDF does not call a parts catalog.
         Missing prices stay null. The category checklist and the Teileauktion
         channel are applied after the reply, and only a printed residual
-        price sets that channel.
+        price sets that channel. A field that disagrees across chunks keeps
+        the first value and is listed under validationMetadata.contradictions.
 
         Raises:
             AgentConfigurationError: The session, query limit, or agent
                 environment is unusable.
             AgentConnectionError: The planner connection failed.
             AgentResponseError: The planner text was not JSON.
-            SchemaValidationError: The output missed the schema, or chunks
-                disagreed.
+            SchemaValidationError: The output missed the schema.
             DocumentTooLargeError: A single page exceeds ``max_query_chars``.
         """
 
@@ -204,4 +205,6 @@ class PDFExtractor:
             instructions=GUTACHTEN_INSTRUCTIONS,
             list_paths=GUTACHTEN_LIST_PATHS,
             postprocess=finish_gutachten,
+            prepare=normalize_gutachten_chunk,
+            accept_conflicts=True,
         )

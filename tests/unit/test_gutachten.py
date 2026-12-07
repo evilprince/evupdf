@@ -9,11 +9,13 @@ from tests.unit.test_agent import ScriptedAgent, _document
 from evupdf import GUTACHTEN_SCHEMA, PDFExtractor
 from evupdf.agent.merge import merge_values
 from evupdf.agent.query import build_payloads
+from evupdf.agent.structured import run_structured_extraction
 from evupdf.schema.gutachten import (
     GUTACHTEN_INSTRUCTIONS,
     GUTACHTEN_LIST_PATHS,
     blank_gutachten,
     finish_gutachten,
+    normalize_gutachten_chunk,
 )
 from evupdf.validation.schema import validate_instance
 
@@ -164,6 +166,60 @@ def test_extract_gutachten_sends_the_schema_to_inference(tmp_path: Path) -> None
     assert result.data["spareParts"][0]["etn"] == "8J0098623"
     assert result.data["PBCchecklist"]
     assert result.validation.valid is True
+
+
+def test_year_number_and_text_merge_as_one_value() -> None:
+    number = blank_gutachten()
+    text = blank_gutachten()
+    blank = blank_gutachten()
+    number["Year"] = 2011
+    number["vehicleDetails"]["Year"] = 2011
+    text["Year"] = " 2011 "
+    text["vehicleDetails"]["Year"] = "2011"
+    blank["Year"] = ""
+
+    merged, conflicts = merge_values(
+        [
+            normalize_gutachten_chunk(number),
+            normalize_gutachten_chunk(text),
+            normalize_gutachten_chunk(blank),
+        ],
+        list_paths=GUTACHTEN_LIST_PATHS,
+    )
+
+    assert conflicts == []
+    assert merged["Year"] == "2011"
+    assert merged["vehicleDetails"]["Year"] == "2011"
+
+
+def test_disagreeing_year_is_kept_and_recorded() -> None:
+    document = _document("Y" * 5000, "Z" * 5000)
+    first = blank_gutachten()
+    second = blank_gutachten()
+    first["Year"] = "2011"
+    second["Year"] = "2018"
+    agent = ScriptedAgent([json.dumps(first), json.dumps(second)])
+
+    result = run_structured_extraction(
+        document,
+        GUTACHTEN_SCHEMA,
+        client=agent,
+        max_query_chars=30_000,
+        instructions=GUTACHTEN_INSTRUCTIONS,
+        list_paths=GUTACHTEN_LIST_PATHS,
+        postprocess=finish_gutachten,
+        prepare=normalize_gutachten_chunk,
+        accept_conflicts=True,
+    )
+
+    rows = result.data["validationMetadata"]["contradictions"]
+    year = next(row for row in rows if row["field"] == "Year")
+
+    assert result.data["Year"] == "2011"
+    assert year["values"] == ["2011", "2018"]
+    assert result.data["validationMetadata"]["hasContradictions"] is True
+    assert result.validation.conflicts[0]["path"] == "Year"
+    validate_instance(result.data, GUTACHTEN_SCHEMA)
 
 
 def test_gutachten_chunks_keep_both_part_lists() -> None:
