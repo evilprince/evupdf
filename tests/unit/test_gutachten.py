@@ -75,6 +75,32 @@ def test_finish_fills_the_checklist_and_the_teileauktion_band() -> None:
     assert len(finished["PBCchecklist"]) > 70
 
 
+def test_damage_list_is_stored_as_text() -> None:
+    document = blank_gutachten()
+    parts = [
+        "Heckklappe",
+        "Abschlussblech",
+        "Kofferraumboden",
+        "Seitenwand re. unten und oben",
+        "Auspuff",
+        "Stoßfänger",
+        "Rückleuchten",
+        "div. Abdeckungen",
+        "Motorhaube",
+        "Frontbleche",
+        "beide Längsträger",
+        "Scheinwerfer re.",
+        "Kühler",
+        "div. Zier-/Anbauteile",
+    ]
+    document["damageDetails"]["structuralDamage"] = parts
+
+    finished = finish_gutachten(document)
+    validate_instance(finished, GUTACHTEN_SCHEMA)
+
+    assert finished["damageDetails"]["structuralDamage"] == ", ".join(parts)
+
+
 def test_numeric_mileage_is_stored_as_text() -> None:
     document = blank_gutachten()
     document["Mileage"] = 45826

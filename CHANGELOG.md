@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.5.2 — 2026-12-07
+
+### Changed
+
+- Structured extraction requires `evuedit-client` 0.1.1.
+- The default query limit is 368,640 characters, sized to the Qwen2.5 full context of 131,072 tokens with 8,192 tokens reserved for the reply.
+
+### Fixed
+
+- A damage field returned as a list of parts is stored as one text value.
+- A failed Evuedit connection keeps the server or network reason and still omits the client token.
+
 ## 0.5.1 — 2026-12-07
 
 ### Fixed

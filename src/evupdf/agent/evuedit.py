@@ -108,9 +108,10 @@ class EvueditClient:
         try:
             return action()
         except TimeoutError as exc:
-            raise AgentConnectionError("Planner request timed out") from exc
+            message = _connection_message(exc, self._token, timed_out=True)
+            raise AgentConnectionError(message) from exc
         except OSError as exc:
-            raise AgentConnectionError("Planner connection failed") from exc
+            raise AgentConnectionError(_connection_message(exc, self._token)) from exc
         except Exception as exc:
             _raise_published(exc, self._token)
 
@@ -234,12 +235,27 @@ def _reply(result: dict[str, Any]) -> AgentReply:
     )
 
 
+def _public_detail(exc: BaseException, token: str) -> str:
+    detail = " ".join(str(exc).split()).replace(token, "").strip(" :")
+    if len(detail) > 240:
+        detail = detail[:240].rstrip()
+    return detail
+
+
+def _connection_message(exc: BaseException, token: str, *, timed_out: bool = False) -> str:
+    prefix = "Planner request timed out" if timed_out else "Planner connection failed"
+    detail = _public_detail(exc, token)
+    if not detail or detail == prefix:
+        return prefix
+    return f"{prefix}: {detail}"
+
+
 def _raise_published(exc: Exception, token: str) -> NoReturn:
     from evuedit_client import EvueditAPIError
 
     if isinstance(exc, EvueditAPIError):
-        message = str(exc).replace(token, "").strip() or "Planner request failed"
+        message = _public_detail(exc, token) or "Planner request failed"
         if getattr(exc, "code", None) == "plan_error":
             raise AgentResponseError(message) from exc
-        raise AgentConnectionError("Planner connection failed") from exc
-    raise AgentConnectionError("Planner connection failed") from exc
+        raise AgentConnectionError(_connection_message(exc, token)) from exc
+    raise AgentConnectionError(_connection_message(exc, token)) from exc

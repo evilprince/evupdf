@@ -435,7 +435,7 @@ def _blank(schema: dict[str, Any]) -> Any:
 
 
 def _coerce(value: Any, schema: dict[str, Any]) -> Any:
-    """Match a JSON number to a string field, and a numeric string to a number field."""
+    """Match numbers, numeric text, and a list of parts to the schema's scalar type."""
 
     kind = schema.get("type")
     types = set(kind) if isinstance(kind, list) else {kind}
@@ -456,6 +456,12 @@ def _coerce(value: Any, schema: dict[str, Any]) -> Any:
         if isinstance(item_schema, dict):
             return [_coerce(item, item_schema) for item in items]
         return items
+    if isinstance(value, list) and "string" in types and "array" not in types:
+        text = _text_from_list(value)
+        if text is None and "null" in types:
+            return None
+        if text is not None:
+            return text
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)) and "string" in types and "number" not in types:
@@ -470,6 +476,20 @@ def _coerce(value: Any, schema: dict[str, Any]) -> Any:
             return None
         return text
     return value
+
+
+def _text_from_list(value: list[Any]) -> str | None:
+    parts: list[str] = []
+    for item in value:
+        if isinstance(item, bool) or item is None:
+            continue
+        if isinstance(item, (int, float)):
+            parts.append(_plain_number(float(item)))
+        elif isinstance(item, str) and item.strip():
+            parts.append(item.strip())
+    if not parts:
+        return None
+    return ", ".join(parts)
 
 
 def _plain_number(value: float) -> str:

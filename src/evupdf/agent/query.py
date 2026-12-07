@@ -11,7 +11,12 @@ from evupdf.models.extraction import ExtractionResult
 from evupdf.models.page import Page
 
 CONTRACT_VERSION = "1.0"
-DEFAULT_MAX_QUERY_CHARS = 80_000
+# Qwen2.5 full context is 131,072 tokens, and generation uses up to 8,192 of them.
+# Three characters per token keeps the query inside the remaining window.
+_CONTEXT_TOKENS = 131_072
+_GENERATION_TOKENS = 8_192
+_CHARS_PER_TOKEN = 3
+DEFAULT_MAX_QUERY_CHARS = (_CONTEXT_TOKENS - _GENERATION_TOKENS) * _CHARS_PER_TOKEN
 _INSTRUCTIONS = (
     "Extract values according to the supplied schema.",
     "Use only information present in the document content.",

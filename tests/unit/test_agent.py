@@ -567,6 +567,34 @@ def test_config_rejects_a_blank_server_token() -> None:
         PDFExtractor().config("http://127.0.0.1:8080", " ")
 
 
+def test_api_error_keeps_the_server_reason_without_the_token() -> None:
+    from evuedit_client import EvueditAPIError
+
+    class FailingPlan:
+        def plan(
+            self,
+            query: str,
+            *,
+            session: str | None = None,
+            agent: str | None = None,
+            timeout: float = 180.0,
+        ) -> dict[str, Any]:
+            del query, session, agent, timeout
+            raise EvueditAPIError("upstream unavailable secret-token", 502, "upstream")
+
+    client = EvueditClient(
+        base_url="http://127.0.0.1:8080",
+        token="secret-token",
+        client=FailingPlan(),
+    )
+
+    with pytest.raises(AgentConnectionError, match="upstream unavailable") as caught:
+        client.plan(None, '{"ok": true}')
+
+    assert "secret-token" not in str(caught.value)
+    assert "Planner connection failed" in str(caught.value)
+
+
 def test_closed_port_reports_a_connection_error_without_the_token() -> None:
     client = EvueditClient(base_url="http://127.0.0.1:9", token="secret-token", timeout=1)
 
