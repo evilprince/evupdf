@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.5.3 — 2026-12-08
+
+### Changed
+
+- Structured extraction requires `evuedit-client` 0.1.2.
+
+### Fixed
+
+- A text field returned as true or false is stored as text.
+
 ## 0.5.2 — 2026-12-07
 
 ### Changed

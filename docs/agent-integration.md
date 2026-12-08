@@ -2,7 +2,7 @@
 
 Structured extraction is optional. `PDFExtractor.extract()` does not read agent settings and does not open a network connection. `extract_structured()` sends the raw pages to an existing Evuedit planner and validates the text it returns.
 
-The connection is the published `evuedit-client` 0.1.1 package. EvuPDF calls `plan(query, agent="inference")`. When that plan suggests the `evuinference` `generate_text` job, EvuPDF submits that job with no file, waits for it, and reads the text file it writes. Image and video jobs are not submitted.
+The connection is the published `evuedit-client` 0.1.2 package. EvuPDF calls `plan(query, agent="inference")`. When that plan suggests the `evuinference` `generate_text` job, EvuPDF submits that job with no file, waits for it, and reads the text file it writes. Image and video jobs are not submitted.
 
 ## Connection
 

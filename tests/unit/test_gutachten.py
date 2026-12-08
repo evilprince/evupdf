@@ -101,6 +101,16 @@ def test_damage_list_is_stored_as_text() -> None:
     assert finished["damageDetails"]["structuralDamage"] == ", ".join(parts)
 
 
+def test_boolean_damage_flag_is_stored_as_text() -> None:
+    document = blank_gutachten()
+    document["damageDetails"]["consequentialDamage"] = True
+
+    finished = finish_gutachten(document)
+    validate_instance(finished, GUTACHTEN_SCHEMA)
+
+    assert finished["damageDetails"]["consequentialDamage"] == "true"
+
+
 def test_numeric_mileage_is_stored_as_text() -> None:
     document = blank_gutachten()
     document["Mileage"] = 45826

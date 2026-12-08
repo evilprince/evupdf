@@ -462,6 +462,8 @@ def _coerce(value: Any, schema: dict[str, Any]) -> Any:
             return None
         if text is not None:
             return text
+    if isinstance(value, bool) and "string" in types and "boolean" not in types:
+        return "true" if value else "false"
     if isinstance(value, bool):
         return value
     if isinstance(value, (int, float)) and "string" in types and "number" not in types:

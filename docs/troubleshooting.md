@@ -24,7 +24,7 @@ The file is larger than `max_file_size_bytes`, or it has more pages than `max_pa
 
 ## Text is missing on a page
 
-Check `page.ocr_recommended` and warnings with code `ocr_recommended`. Scanned pages and pages that are only images have no native text in this version. OCR is not included in 0.5.2.
+Check `page.ocr_recommended` and warnings with code `ocr_recommended`. Scanned pages and pages that are only images have no native text in this version. OCR is not included in 0.5.3.
 
 If the warning code is `page_extraction_failed`, the message names the page PyMuPDF could not read. Other pages are still present.
 
