@@ -95,6 +95,12 @@ print(result.document.page_count)
 
 EvuPDF checks the reply against the schema. It then replaces `PBCchecklist` from the returned `products` and sets `salesChannels.finalPrice` from a printed `residualPrice`. Handler, auction, and private channels stay null. There is no `translation` object.
 
+Pass `output_path` with the PDF path to write each unique embedded image into that directory. `imageExtracted` is added to the appraisal after the reply is checked. It is not part of the schema sent to the inference agent. A repeated letterhead is one file, and `pages` lists every page where it appears. Each `path` is the output directory you passed plus the file name, for example `assets/gutachten-1/page-20-1.jpg`.
+
 ```python
-result = extractor.extract_gutachten("gutachten.pdf", session="gutachten-1")
+result = extractor.extract_gutachten(
+    "gutachten.pdf",
+    session="gutachten-1",
+    output_path="assets/gutachten-1",
+)
 ```

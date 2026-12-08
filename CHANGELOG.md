@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.5.4 — 2026-12-08
+
+### Added
+
+- `extract_gutachten(pdf, output_path=...)` writes each unique embedded image into the directory supplied with the PDF and adds `imageExtracted` to the appraisal. The paths are not sent to the inference agent.
+
 ## 0.5.3 — 2026-12-08
 
 ### Changed

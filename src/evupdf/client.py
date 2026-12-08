@@ -11,6 +11,7 @@ from evupdf.agent.query import DEFAULT_MAX_QUERY_CHARS
 from evupdf.agent.structured import AgentClient, run_structured_extraction
 from evupdf.config import ExtractorConfig
 from evupdf.exceptions import AgentConfigurationError
+from evupdf.extractors.images import save_embedded_images
 from evupdf.extractors.pymupdf import PyMuPDFExtractor
 from evupdf.models.agent import StructuredExtraction
 from evupdf.models.extraction import ExtractionResult
@@ -161,6 +162,23 @@ class PDFExtractor:
             max_query_chars=max_query_chars,
         )
 
+    def extract_images(
+        self,
+        path: str | Path,
+        output_path: str | Path,
+        *,
+        password: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Save each unique embedded image under ``output_path``.
+
+        Pass the asset directory with the PDF path. This does not call Evuedit.
+        A repeated picture is written once. Each record's ``path`` is that
+        directory plus the file name.
+        """
+
+        validated = validate_pdf_path(path, max_file_size_bytes=self._limits.max_file_size_bytes)
+        return save_embedded_images(validated, Path(output_path), password=password)
+
     def extract_gutachten(
         self,
         path: str | Path,
@@ -169,6 +187,7 @@ class PDFExtractor:
         password: str | None = None,
         agent: AgentClient | None = None,
         max_query_chars: int = DEFAULT_MAX_QUERY_CHARS,
+        output_path: str | Path | None = None,
     ) -> StructuredExtraction:
         """Extract an autoparts Gutachten and fill the English appraisal schema.
 
@@ -179,6 +198,9 @@ class PDFExtractor:
         channel are applied after the reply, and only a printed residual
         price sets that channel. A field that disagrees across chunks keeps
         the first value and is listed under validationMetadata.contradictions.
+        When ``output_path`` is set, unique embedded images are written in that
+        directory and ``imageExtracted`` is added to the appraisal after the
+        reply is checked. Those paths are not sent to the inference agent.
 
         Raises:
             AgentConfigurationError: The session, query limit, or agent
@@ -196,7 +218,7 @@ class PDFExtractor:
             client = EvueditClient(base_url=self._server_url, token=self._server_token)
         else:
             client = EvueditClient.from_env()
-        return run_structured_extraction(
+        result = run_structured_extraction(
             document,
             GUTACHTEN_SCHEMA,
             client=client,
@@ -208,3 +230,7 @@ class PDFExtractor:
             prepare=normalize_gutachten_chunk,
             accept_conflicts=True,
         )
+        if output_path is None or not isinstance(result.data, dict):
+            return result
+        images = self.extract_images(path, output_path, password=password)
+        return result.model_copy(update={"data": {**result.data, "imageExtracted": images}})

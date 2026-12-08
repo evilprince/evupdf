@@ -43,6 +43,11 @@ def main(argv: list[str]) -> int:
         default="",
         help="Planner session name. Defaults to the file name.",
     )
+    parser.add_argument(
+        "--output",
+        default="",
+        help="Directory for extracted images. Pass this with the PDF path.",
+    )
     args = parser.parse_args(argv[1:])
 
     url = args.url.strip() or os.environ.get("EVUEDIT_SERVER_URL", "").strip()
@@ -58,9 +63,15 @@ def main(argv: list[str]) -> int:
 
     source = args.pdf
     session = args.session.strip() or source.stem
+    output = Path("output")
+    asset_dir = args.output.strip()
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            result = PDFExtractor().config(url, token).extract_gutachten(source, session=session)
+            result = PDFExtractor().config(url, token).extract_gutachten(
+                source,
+                session=session,
+                output_path=asset_dir or None,
+            )
     except AgentResponseError as exc:
         destination = Path("output") / f"{source.stem}.planner.txt"
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -72,7 +83,7 @@ def main(argv: list[str]) -> int:
         print(exc, file=sys.stderr)
         return 1
 
-    destination = Path("output") / f"{source.stem}.gutachten.json"
+    destination = output / f"{source.stem}.gutachten.json"
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(
         json.dumps(result.data, ensure_ascii=False, indent=2) + "\n",
@@ -87,6 +98,7 @@ def main(argv: list[str]) -> int:
     print(f"spare parts: {len(data.get('spareParts') or [])}")
     print(f"repair cost: {prices.get('repaircost')}")
     print(f"residual price: {prices.get('residualPrice')}")
+    print(f"images: {len(data.get('imageExtracted') or [])}")
     print(f"wrote {destination}")
     return 0
 

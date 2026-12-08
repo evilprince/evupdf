@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.5.3 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR or export embedded images. Structured extraction can call an existing Evuedit inference agent.
+Version 0.5.4 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR. Embedded images are saved when an output path is passed with the PDF. Structured extraction can call an existing Evuedit inference agent.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -187,7 +187,6 @@ All of these inherit from `EvuPDFError`.
 
 - OCR, including Tesseract
 - Tables whose columns neither line up nor have ruling lines
-- Embedded image export
 - A parts catalog lookup, a guessed dealer price, or a translated copy of the appraisal
 - A command-line interface and an HTTP API
 
