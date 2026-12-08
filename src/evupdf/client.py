@@ -48,9 +48,9 @@ class _BoundConfig:
 class PDFExtractor:
     """Extract text, pages, and layout from a local digital PDF.
 
-    Extraction reads the file on disk. It does not call a network service, an
-    OCR engine, or an AI provider. Pages with little or no native text are
-    flagged with an ``ocr_recommended`` warning; OCR itself is not run.
+    Extraction reads the file on disk. It does not call a network service or
+    an AI provider. A page that is only an image is read with Tesseract when
+    that program is installed. Otherwise the page is flagged ``ocr_recommended``.
 
     Example:
         >>> from evupdf import PDFExtractor
@@ -194,9 +194,9 @@ class PDFExtractor:
         ``extract`` still runs locally, including one row per printed
         Ersatzteile part. The inference agent then receives those pages with
         the Gutachten instructions. EvuPDF does not call a parts catalog.
-        Missing prices stay null. The category checklist and the Teileauktion
-        channel are applied after the reply, and only a printed residual
-        price sets that channel. A field that disagrees across chunks keeps
+        Missing prices stay null. The category checklist is applied after the
+        reply. finalPrice, handlerPrice, and privateHandlerPrice are kept only
+        when the reply copied a printed bid. A field that disagrees across chunks keeps
         the first value and is listed under validationMetadata.contradictions.
         When ``output_path`` is set, unique embedded images are written in that
         directory and ``imageExtracted`` is added to the appraisal after the

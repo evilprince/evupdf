@@ -39,11 +39,14 @@ def test_gutachten_instructions_refuse_catalog_and_invented_prices() -> None:
     assert catalog in instructions
     assert "Do not expand equipment codes into a full vehicle inventory." in instructions
     assert "Do not calculate a missing Restwert from replacement and repair." in instructions
+    joined = " ".join(instructions)
+    assert "handlerPrice is the bid for the whole vehicle" in joined
+    assert "privateHandlerPrice is the bid for the whole vehicle" in joined
     assert "translation" not in GUTACHTEN_SCHEMA["properties"]
     assert "bildelsbasen" not in " ".join(instructions)
 
 
-def test_finish_fills_the_checklist_and_the_teileauktion_band() -> None:
+def test_finish_keeps_printed_bids_and_does_not_price_from_restwert() -> None:
     document = blank_gutachten()
     document["products"] = [
         {
@@ -56,18 +59,23 @@ def test_finish_fills_the_checklist_and_the_teileauktion_band() -> None:
         }
     ]
     document["prices"]["residualPrice"] = 14850
+    document["prices"]["finalPrice"] = 4200
     document["prices"]["handlerPrice"] = 999
-    document["handlerPrice"] = 999
+    document["privateHandlerPrice"] = 750
 
     finished = finish_gutachten(document)
     validate_instance(finished, GUTACHTEN_SCHEMA)
     filled = [row for row in finished["PBCchecklist"] if row["status"] == "FILLED"]
 
-    assert finished["finalPrice"] == 18562.5
-    assert finished["prices"]["finalPrice"] == 18562.5
-    assert finished["handlerPrice"] is None
-    assert finished["prices"]["handlerPrice"] is None
+    assert finished["totalPrice"] == 14850
+    assert finished["finalPrice"] == 4200
+    assert finished["prices"]["finalPrice"] == 4200
+    assert finished["handlerPrice"] == 999
+    assert finished["privateHandlerPrice"] == 750
     assert finished["salesChannels"]["finalPrice"]["channel"] == "ChannelTeileauktion"
+    assert finished["salesChannels"]["finalPrice"]["max"] == 4200
+    assert finished["salesChannels"]["handlerPrice"]["channel"] == "ChannelHandler"
+    assert finished["salesChannels"]["privateHandlerPrice"]["min"] == 750
     assert finished["salesChannels"]["auctionPrice"]["min"] is None
     assert len(filled) == 1
     assert filled[0]["productCount"] == 1
@@ -164,12 +172,14 @@ def test_missing_restwert_does_not_create_a_channel_price() -> None:
     document = blank_gutachten()
     document["prices"]["replacementPrice"] = 20000
     document["prices"]["repaircost"] = 1998.8
-    document["finalPrice"] = 5000
 
     finished = finish_gutachten(document)
 
     assert finished["prices"]["residualPrice"] is None
+    assert finished["totalPrice"] is None
     assert finished["finalPrice"] is None
+    assert finished["handlerPrice"] is None
+    assert finished["privateHandlerPrice"] is None
     assert finished["salesChannels"]["finalPrice"]["status"] == ""
 
 

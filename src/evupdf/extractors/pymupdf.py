@@ -1,7 +1,8 @@
-"""Native text and layout extraction with PyMuPDF.
+"""Text and layout extraction with PyMuPDF.
 
-The backend reads text and geometry only. It does not run PDF JavaScript,
-open attachments, or follow links.
+The backend reads native text and geometry. A page that is only an image is
+read with Tesseract when that program is installed. It does not run PDF
+JavaScript, open attachments, or follow links.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import pymupdf
 from evupdf.classify.autoparts import classify_parts
 from evupdf.config import ExtractorConfig
 from evupdf.exceptions import EncryptedPDFError, InvalidPDFError, TooManyPagesError
+from evupdf.extractors.ocr import recognize_image_page
 from evupdf.models.block import BlockSource, TextBlock
 from evupdf.models.document import DocumentMetadata
 from evupdf.models.extraction import ExtractionResult, ExtractionWarning
@@ -87,12 +89,14 @@ def _extract_open_document(
     metadata, warnings = _read_metadata(document)
     pages: list[Page] = []
     pairs: list[tuple[str, str | None]] = []
+    reported: set[str] = set()
     for index in range(page_count):
         page, page_warnings, page_pairs = _extract_page(
             document[index],
             page_number=index + 1,
             config=config,
             preserve_coordinates=preserve_coordinates,
+            reported=reported,
         )
         pages.append(page)
         warnings.extend(page_warnings)
@@ -148,6 +152,7 @@ def _extract_page(
     page_number: int,
     config: ExtractorConfig,
     preserve_coordinates: bool,
+    reported: set[str],
 ) -> tuple[Page, list[ExtractionWarning], list[tuple[str, str | None]]]:
     warnings: list[ExtractionWarning] = []
     try:
@@ -201,7 +206,7 @@ def _extract_page(
         )
 
     try:
-        blocks = _text_blocks(
+        blocks = blocks_from_page(
             page,
             page_number=page_number,
             preserve_coordinates=preserve_coordinates,
@@ -236,12 +241,50 @@ def _extract_page(
     text_failed = any(warning.code == "page_extraction_failed" for warning in warnings)
     if not text_failed:
         try:
-            words = _page_words(page)
+            words = words_from_page(page)
         except Exception as exc:
             warnings.append(
                 ExtractionWarning(
                     code="page_extraction_failed",
                     message=f"Page {page_number} word positions could not be read: {exc}",
+                    page_number=page_number,
+                )
+            )
+
+    native_text = "\n".join(block.text for block in blocks)
+    if (
+        config.ocr
+        and not text_failed
+        and _needs_ocr(native_text, config.ocr_min_text_chars)
+        and _page_has_image(page)
+    ):
+        recognized = recognize_image_page(
+            page,
+            page_number=page_number,
+            language=config.ocr_language,
+            dpi=config.ocr_dpi,
+            preserve_coordinates=preserve_coordinates,
+        )
+        recognized_text = "\n".join(block.text for block in recognized.blocks)
+        if recognized.available and _visible_count(recognized_text) > _visible_count(native_text):
+            blocks = recognized.blocks
+            words = recognized.words
+            warnings.append(
+                ExtractionWarning(
+                    code="ocr_applied",
+                    message=f"Page {page_number} text was read from the page image.",
+                    page_number=page_number,
+                )
+            )
+        elif not recognized.available and "ocr_unavailable" not in reported:
+            reported.add("ocr_unavailable")
+            warnings.append(
+                ExtractionWarning(
+                    code="ocr_unavailable",
+                    message=(
+                        f"Page {page_number} is an image and its text was not read. "
+                        f"{recognized.detail}"
+                    ),
                     page_number=page_number,
                 )
             )
@@ -287,8 +330,11 @@ def _extract_page(
     )
 
 
-def _page_words(page: Any) -> list[Word]:
-    raw_words = page.get_text("words") or []
+def words_from_page(page: Any, textpage: Any = None) -> list[Word]:
+    if textpage is None:
+        raw_words = page.get_text("words") or []
+    else:
+        raw_words = page.get_text("words", textpage=textpage) or []
     words: list[Word] = []
     for item in raw_words:
         if not isinstance(item, (list, tuple)) or len(item) < 5:
@@ -335,15 +381,20 @@ def _page_tables(
     return tables
 
 
-def _text_blocks(
+def blocks_from_page(
     page: Any,
     *,
     page_number: int,
     preserve_coordinates: bool,
+    textpage: Any = None,
+    engine: str = ENGINE,
 ) -> list[TextBlock]:
     # sort=False keeps PyMuPDF's content-stream order. reading_order records
     # that order; it is not a layout-normalized reading order.
-    raw = page.get_text("dict", sort=False)
+    if textpage is None:
+        raw = page.get_text("dict", sort=False)
+    else:
+        raw = page.get_text("dict", textpage=textpage, sort=False)
     if not isinstance(raw, dict):
         raise TypeError("PyMuPDF text extraction did not return a dictionary.")
     raw_blocks = raw.get("blocks", [])
@@ -361,7 +412,7 @@ def _text_blocks(
                 text=text,
                 bbox=bbox,
                 reading_order=len(blocks),
-                source=BlockSource(engine=ENGINE, confidence=None),
+                source=BlockSource(engine=engine, confidence=None),
             )
         )
     return blocks
@@ -391,13 +442,23 @@ def _bbox(value: Any) -> tuple[float, float, float, float] | None:
 
 
 def _needs_ocr(text: str, minimum_chars: int) -> bool:
-    """Return whether a page has too little native text to trust as complete.
+    """Return whether a page has too little text to trust as complete.
 
     This is a character-count heuristic. It is not proof that a page is scanned.
     """
 
-    visible = sum(1 for character in text if not character.isspace())
-    return visible < minimum_chars
+    return _visible_count(text) < minimum_chars
+
+
+def _visible_count(text: str) -> int:
+    return sum(1 for character in text if not character.isspace())
+
+
+def _page_has_image(page: Any) -> bool:
+    try:
+        return bool(page.get_images(full=True))
+    except Exception:
+        return False
 
 
 def _clean_text(value: Any) -> str | None:

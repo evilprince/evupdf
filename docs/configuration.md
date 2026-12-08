@@ -10,6 +10,9 @@ config = ExtractorConfig(
     max_page_count=500,
     max_page_dimension_points=14400,
     ocr_min_text_chars=20,
+    ocr=True,
+    ocr_language="deu+eng",
+    ocr_dpi=300,
     preserve_coordinates=True,
 )
 extractor = PDFExtractor(config)
@@ -20,7 +23,10 @@ extractor = PDFExtractor(config)
 | `max_file_size_bytes` | 52428800 | Reject larger files before they are opened. |
 | `max_page_count` | 500 | Reject documents with more pages. |
 | `max_page_dimension_points` | 14400 | Skip text extraction on a larger page and warn. |
-| `ocr_min_text_chars` | 20 | Flag a page with fewer non-whitespace characters. `0` turns the flag off. |
+| `ocr_min_text_chars` | 20 | Flag a page with fewer non-whitespace characters. `0` turns the flag off and skips OCR. |
+| `ocr` | `True` | Read an image-only page with Tesseract. |
+| `ocr_language` | `deu+eng` | Tesseract languages. English is tried when the first language is missing. |
+| `ocr_dpi` | 300 | Resolution used to read an image page. |
 | `preserve_coordinates` | `True` | Store a bounding box on each text block. |
 
 `extract(..., preserve_coordinates=False)` overrides the config value for one call.

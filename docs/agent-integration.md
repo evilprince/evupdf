@@ -93,7 +93,7 @@ print(result.document.page_count)
 
 `extract_gutachten()` sends the English appraisal schema and a fixed instruction list. The instructions tell the inference agent to copy printed values, to keep one Ersatzteile row per spare part, and to leave missing prices null. They refuse a parts-catalog lookup, a full vehicle inventory built from equipment codes, and a Restwert calculated from replacement minus repair.
 
-EvuPDF checks the reply against the schema. It then replaces `PBCchecklist` from the returned `products` and sets `salesChannels.finalPrice` from a printed `residualPrice`. Handler, auction, and private channels stay null. There is no `translation` object.
+EvuPDF checks the reply against the schema. It then replaces `PBCchecklist` from the returned `products`. `finalPrice` is kept only when the appraisal prints the sum of the maximum bid on each part. `handlerPrice` is a whole-vehicle bid by a business buyer, and `privateHandlerPrice` is a whole-vehicle bid by an individual buyer. Those three stay null when the document does not print the bid. `auctionPrice` stays null. There is no `translation` object.
 
 Pass `output_path` with the PDF path to write each unique embedded image into that directory. `imageExtracted` is added to the appraisal after the reply is checked. It is not part of the schema sent to the inference agent. A repeated letterhead is one file, and `pages` lists every page where it appears. Each `path` is the output directory you passed plus the file name, for example `assets/gutachten-1/page-20-1.jpg`.
 

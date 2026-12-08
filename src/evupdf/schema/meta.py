@@ -52,7 +52,7 @@ def build_meta_document(result: ExtractionResult) -> dict[str, Any]:
     replacement = _money(_labeled_amount(fields, "wiederbeschaffungswert"))
     residual = _amount_on_row(result.pages, "restwert")
     vat_rate = _vat_rate(result.text, contradictions)
-    final_price, final_status, final_status_de = _teileauktion(residual)
+    final_price, final_status, final_status_de = None, "", ""
     spare = [
         _spare(
             line.part_number,
@@ -302,16 +302,14 @@ class _Payload:
         return prices
 
     def _channels(self) -> dict[str, Any]:
-        status = self.final_status
-        if self.final_price is None and not status:
-            final = _channel(None, None, "", "")
-        else:
-            final = _channel(self.final_price, self.final_price, "ChannelTeileauktion", status)
+        # Bid prices are not printed as labels on the appraisal, so this
+        # offline map does not estimate them from Restwert.
+        empty = _channel(None, None, "", "")
         return {
-            "finalPrice": final,
-            "handlerPrice": _channel(None, None, "", ""),
-            "auctionPrice": _channel(None, None, "", ""),
-            "privateHandlerPrice": _channel(None, None, "", ""),
+            "finalPrice": empty,
+            "handlerPrice": empty,
+            "auctionPrice": empty,
+            "privateHandlerPrice": empty,
         }
 
 
@@ -490,24 +488,6 @@ def _drivable(page_text: str) -> bool | None:
     if "fahrfahig" in folded or "fahrtauglich" in folded:
         return True
     return None
-
-
-def _teileauktion(residual: float | None) -> tuple[float | None, str, str]:
-    if residual is None:
-        return None, "", ""
-    if residual < 1000:
-        return (
-            None,
-            "Pricing policy not applicable. Restwert is below EUR 1000.",
-            "Preisregel gilt nicht. Restwert liegt unter 1000 EUR.",
-        )
-    factor = 1.30 if residual <= 10000 else 1.25 if residual <= 15000 else 1.20
-    amount = round(residual * factor, 2)
-    return (
-        amount,
-        "Non-guaranteed estimate from the residual-price band.",
-        "Unverbindliche Schaetzung anhand der Restwert-Staffel.",
-    )
 
 
 def _collect_vin_conflicts(vin: str, page_text: str, contradictions: list[dict[str, Any]]) -> None:

@@ -165,7 +165,7 @@ def test_multi_page_numbering_and_mixed_text(tmp_path) -> None:
 def test_image_only_page_recommends_ocr(tmp_path) -> None:
     path = write_image_only_pdf(tmp_path / "scan.pdf")
 
-    result = PDFExtractor().extract(path)
+    result = PDFExtractor(ExtractorConfig(ocr=False)).extract(path)
 
     assert result.pages[0].blocks == []
     assert result.pages[0].ocr_recommended is True

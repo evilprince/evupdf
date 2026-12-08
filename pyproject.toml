@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "evupdf"
-version = "0.5.4"
+version = "0.5.5"
 description = "Extract digital PDFs offline. Optional structured extraction calls an existing Evuedit agent."
 readme = "README.md"
 license = "MIT"

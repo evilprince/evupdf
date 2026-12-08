@@ -55,6 +55,27 @@ def write_image_only_pdf(path: Path) -> Path:
     return path
 
 
+def write_scanned_text_pdf(path: Path, text: str) -> Path:
+    """Write a one-page PDF whose only content is a rendered image of ``text``."""
+
+    source = pymupdf.open()
+    try:
+        page = source.new_page(width=400, height=120)
+        page.insert_text((24, 64), text, fontsize=22)
+        pixmap = page.get_pixmap(dpi=200)
+    finally:
+        source.close()
+
+    document = pymupdf.open()
+    try:
+        page = document.new_page(width=400, height=120)
+        page.insert_image(page.rect, pixmap=pixmap)
+        document.save(path)
+    finally:
+        document.close()
+    return path
+
+
 def write_invoice_pdf(path: Path) -> Path:
     """Write a digital invoice with label/value lines and a ruled table."""
 

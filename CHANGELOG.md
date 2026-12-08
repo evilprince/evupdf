@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.5.5 — 2026-12-08
+
+### Added
+
+- An image-only page is read with Tesseract. The text is stored with source engine `tesseract` and is included in the extraction sent to the inference agent. The default languages are German and English.
+
+### Changed
+
+- `finalPrice` is kept only when the appraisal prints the sum of the maximum part bids. `handlerPrice` and `privateHandlerPrice` are kept only when a whole-vehicle bid by a business buyer or an individual buyer is printed. Restwert no longer sets those prices.
+
 ## 0.5.4 — 2026-12-08
 
 ### Added

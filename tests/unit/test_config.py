@@ -12,6 +12,9 @@ def test_defaults_are_positive() -> None:
     assert config.max_file_size_bytes == 50 * 1024 * 1024
     assert config.max_page_count == 500
     assert config.ocr_min_text_chars == 20
+    assert config.ocr is True
+    assert config.ocr_language == "deu+eng"
+    assert config.ocr_dpi == 300
     assert config.preserve_coordinates is True
 
 

@@ -8,7 +8,8 @@
 4. Reject the document when `page_count` is over the configured limit.
 5. Copy metadata. Empty strings become `null`. Recognized PDF dates become ISO 8601.
 6. Read text blocks and bounding boxes from each page.
-7. Flag pages whose visible text is below `ocr_min_text_chars`.
+7. When a page is below `ocr_min_text_chars` and contains an image, read that image with Tesseract.
+8. Flag a page that still has too little text.
 
 A failure while reading one page does not discard the other pages. That page is returned with no blocks, `ocr_recommended` set, and a `page_extraction_failed` warning.
 
@@ -39,13 +40,15 @@ The same tables are stored on `page.tables` with page number, id, and bounding b
 
 ## OCR recommendation
 
-`ocr_recommended` is true when the page's extracted text has fewer non-whitespace characters than `ocr_min_text_chars`. Image-only and blank pages are flagged. A page of real text that happens to be very short is flagged too. The warning code is `ocr_recommended`. This version does not call Tesseract or any other OCR engine.
+`ocr_recommended` is true when the page's extracted text has fewer non-whitespace characters than `ocr_min_text_chars`. A blank page and a very short page are flagged. An image-only page is read with Tesseract first. When that text is long enough, `ocr_recommended` is false, the warning is `ocr_applied`, and each block source engine is `tesseract`. `ExtractorConfig(ocr=False)` leaves the image unread. Setting `ocr_min_text_chars` to `0` also skips OCR.
 
 ## Warning codes
 
 | Code | Meaning |
 | --- | --- |
-| `ocr_recommended` | The page has little or no native text. |
+| `ocr_recommended` | The page still has little or no text. |
+| `ocr_applied` | The page text was read from its image. |
+| `ocr_unavailable` | The page is an image and Tesseract could not run. Reported once per file. |
 | `page_extraction_failed` | Geometry or text for that page could not be read. |
 | `page_dimension_exceeded` | The page is larger than `max_page_dimension_points`. Text was not extracted. |
 | `metadata_unavailable` | The document information dictionary could not be read. |

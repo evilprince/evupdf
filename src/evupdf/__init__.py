@@ -37,7 +37,7 @@ from evupdf.schema.gutachten import GUTACHTEN_SCHEMA
 try:
     __version__ = version("evupdf")
 except PackageNotFoundError:
-    __version__ = "0.5.4"
+    __version__ = "0.5.5"
 
 __author__ = "Shubham Meena"
 __email__ = "shubham.iit17@gmail.com"

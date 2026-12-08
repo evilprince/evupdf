@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.5.4 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. This version does not run OCR. Embedded images are saved when an output path is passed with the PDF. Structured extraction can call an existing Evuedit inference agent.
+Version 0.5.5 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. A page that is only an image is read with Tesseract when that program is installed. Embedded images are also saved when an output path is passed with the PDF. Structured extraction can call an existing Evuedit inference agent.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -82,7 +82,7 @@ print(document.data.tables)
 }
 ```
 
-A scanned page has no native text, so both collections stay empty and the page is flagged `ocr_recommended`. EvuPDF does not fill them with a `{ "text": "" }` placeholder.
+A scanned page has no native text. When Tesseract is installed, EvuPDF reads the page image and uses that text for `fields` and `tables`. The block source is `tesseract`, and the page warning is `ocr_applied`. If Tesseract is missing, the collections stay empty and the page is flagged `ocr_recommended`. EvuPDF does not fill them with a `{ "text": "" }` placeholder.
 
 ## Auto parts
 
@@ -120,7 +120,7 @@ result = extractor.extract_structured(
 print(result.data)
 ```
 
-An autoparts Gutachten uses the English appraisal schema. The inference agent receives the pages and the appraisal rules. EvuPDF then fills the category checklist from the returned products and applies the Teileauktion band only when a residual price is present. A missing Restwert stays null. The call does not look up a parts catalog.
+An autoparts Gutachten uses the English appraisal schema. The inference agent receives the pages and the appraisal rules. EvuPDF then fills the category checklist from the returned products. A parts-bid total, a business whole-vehicle bid, and an individual whole-vehicle bid are kept only when the appraisal prints them. A missing Restwert stays null. The call does not look up a parts catalog.
 
 ```python
 result = extractor.extract_gutachten("gutachten.pdf", session="gutachten-1")
@@ -185,12 +185,11 @@ All of these inherit from `EvuPDFError`.
 
 ## What this version does not do
 
-- OCR, including Tesseract
 - Tables whose columns neither line up nor have ruling lines
 - A parts catalog lookup, a guessed dealer price, or a translated copy of the appraisal
 - A command-line interface and an HTTP API
 
-Those are later milestones. Optional extras such as `evupdf[ocr]` are not published yet, because the features they would install are not implemented.
+Those are later milestones. Image-page text uses the Tesseract program already installed on the machine. EvuPDF does not bundle that program.
 
 ## Development
 
