@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.5.6 — 2026-12-08
+
+### Changed
+
+- The Gutachten prompt now asks for four sales-channel estimates. EvuPDF sets the Parts Auction maximum from the gross Restwert band and keeps the estimated ranges for the dealer, complete-vehicle auction, and private-buyer channels.
+
+### Fixed
+
+- A confidence written as words is stored as null. A contradiction written as a sentence is stored as a field and a values list. A German price such as `16.575,50` is stored as a number.
 
 ## 0.5.5 — 2026-12-08
 

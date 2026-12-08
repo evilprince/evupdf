@@ -16,6 +16,7 @@ from evupdf.models.block import TextBlock
 from evupdf.models.extraction import ExtractionResult
 from evupdf.models.page import Page
 from evupdf.models.structured import StructuredData
+from evupdf.schema.gutachten import parts_auction_max
 
 _MONEY = re.compile(r"-?\d{1,3}(?:\.\d{3})*,\d{2}")
 _DATE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
@@ -52,7 +53,8 @@ def build_meta_document(result: ExtractionResult) -> dict[str, Any]:
     replacement = _money(_labeled_amount(fields, "wiederbeschaffungswert"))
     residual = _amount_on_row(result.pages, "restwert")
     vat_rate = _vat_rate(result.text, contradictions)
-    final_price, final_status, final_status_de = None, "", ""
+    final_price, final_status = parts_auction_max(residual)
+    final_status_de = ""
     spare = [
         _spare(
             line.part_number,
@@ -302,14 +304,20 @@ class _Payload:
         return prices
 
     def _channels(self) -> dict[str, Any]:
-        # Bid prices are not printed as labels on the appraisal, so this
-        # offline map does not estimate them from Restwert.
-        empty = _channel(None, None, "", "")
+        if self.final_price is None or self.residual is None:
+            final = _channel(None, None, "ChannelTeileauktion", self.final_status)
+        else:
+            final = _channel(
+                self.residual,
+                self.final_price,
+                "ChannelTeileauktion",
+                self.final_status,
+            )
         return {
-            "finalPrice": empty,
-            "handlerPrice": empty,
-            "auctionPrice": empty,
-            "privateHandlerPrice": empty,
+            "finalPrice": final,
+            "handlerPrice": _channel(None, None, "ChannelHändlerankauf", ""),
+            "auctionPrice": _channel(None, None, "ChannelFahrzeugauktion", ""),
+            "privateHandlerPrice": _channel(None, None, "ChannelPrivatverkauf", ""),
         }
 
 

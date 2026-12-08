@@ -195,8 +195,9 @@ class PDFExtractor:
         Ersatzteile part. The inference agent then receives those pages with
         the Gutachten instructions. EvuPDF does not call a parts catalog.
         Missing prices stay null. The category checklist is applied after the
-        reply. finalPrice, handlerPrice, and privateHandlerPrice are kept only
-        when the reply copied a printed bid. A field that disagrees across chunks keeps
+        reply. A printed gross Restwert sets the Parts Auction maximum from the
+        Sahelo band, and the other three channels keep the estimated range.
+        A field that disagrees across chunks keeps
         the first value and is listed under validationMetadata.contradictions.
         When ``output_path`` is set, unique embedded images are written in that
         directory and ``imageExtracted`` is added to the appraisal after the

@@ -4,8 +4,8 @@ The instructions keep the four structured-extraction rules and add the
 appraisal rules that can be checked. Catalog lookups, a full vehicle
 inventory, and estimated dealer prices are refused. ``translation`` is not
 part of this schema. After the reply is merged, EvuPDF fills the category
-checklist from ``products``. Bid prices are kept only when the reply copied
-them from the document.
+checklist from ``products`` and applies the Parts Auction band to a gross
+Restwert. The other three channels keep the estimate returned by the model.
 """
 
 from __future__ import annotations
@@ -32,17 +32,24 @@ GUTACHTEN_INSTRUCTIONS: tuple[str, ...] = (
     "Do not expand equipment codes into a full vehicle inventory.",
     "A damaged part is not a product.",
     "Do not query a parts catalog. When no OEM or ETN is printed, set OEM number to null.",
-    "Do not calculate a missing Restwert from replacement and repair.",
-    "Leave residualPrice null when Restwert is not printed.",
-    "finalPrice is the sum of the maximum bid on each part when the vehicle is sold as parts. "
-    "Copy it only when that total or those bids are printed.",
-    "handlerPrice is the bid for the whole vehicle by a business or company buyer. "
-    "Copy it only when that bid is printed.",
-    "privateHandlerPrice is the bid for the whole vehicle by an individual buyer. "
-    "Copy it only when that bid is printed.",
-    "Leave auctionPrice null.",
-    "Do not derive finalPrice, handlerPrice, or privateHandlerPrice from Restwert, "
-    "repair cost, replacement value, or spare-part prices.",
+    "residualPrice is the gross Restwert. Leave it null when Restwert is not printed "
+    "and replacement or repair cost is also missing.",
+    "When Restwert is missing and both replacementPrice and repaircost are printed, "
+    "set residualPrice to replacementPrice minus repaircost.",
+    "Return exactly four sales channels, in this order: "
+    "finalPrice is ChannelTeileauktion, the parts auction; "
+    "handlerPrice is ChannelHändlerankauf, a sale to a dealer or automotive business; "
+    "auctionPrice is ChannelFahrzeugauktion, a complete-vehicle auction; "
+    "privateHandlerPrice is ChannelPrivatverkauf, a sale to a private buyer.",
+    "For ChannelTeileauktion, estimate min and max from the Gutachten. "
+    "EvuPDF replaces max with the Restwert band: "
+    "1000 to 10000 uses 1.30, above 10000 through 15000 uses 1.25, above 15000 uses 1.20. "
+    "10000 uses 1.30 and 15000 uses 1.25. Below 1000, do not apply that band, "
+    "and still return an estimated min and max.",
+    "For the other three channels, return a numeric min and max. "
+    "Do not apply the Restwert band to those channels. "
+    "min must not exceed max. Do not return a price range as text.",
+    "These channel prices are estimates, not guaranteed offers.",
     "Use a Product Base Category and Tag Category from the schema only.",
     "Return PBCchecklist as an empty array.",
     "Return every schema key. Use null for a value that is not on these pages.",
@@ -385,41 +392,25 @@ def finish_gutachten(data: Any) -> Any:
     coerced = _coerce(data, GUTACHTEN_SCHEMA)
     result = coerced if isinstance(coerced, dict) else dict(data)
     prices = dict(result["prices"]) if isinstance(result.get("prices"), dict) else {}
-    residual = _number(prices.get("residualPrice"))
-    final = _first_number(prices.get("finalPrice"), result.get("finalPrice"))
-    handler = _first_number(prices.get("handlerPrice"), result.get("handlerPrice"))
-    private = _first_number(prices.get("privateHandlerPrice"), result.get("privateHandlerPrice"))
+    residual, derived = _gross_residual(prices)
+    prices["residualPrice"] = residual
+    incoming = result.get("salesChannels")
+    incoming = incoming if isinstance(incoming, dict) else {}
+    channels, scalars = _sales_channels(result, prices, incoming, residual, derived=derived)
     prices["totalPrice"] = residual
-    prices["finalPrice"] = final
-    prices["handlerPrice"] = handler
-    prices["auctionPrice"] = None
-    prices["privateHandlerPrice"] = private
+    prices["finalPrice"] = scalars["finalPrice"]
+    prices["handlerPrice"] = scalars["handlerPrice"]
+    prices["auctionPrice"] = scalars["auctionPrice"]
+    prices["privateHandlerPrice"] = scalars["privateHandlerPrice"]
     prices["adjustedMarketRange"] = {"min": None, "max": None}
     result["prices"] = prices
     result["totalPrice"] = residual
-    result["finalPrice"] = final
-    result["handlerPrice"] = handler
-    result["auctionPrice"] = None
-    result["privateHandlerPrice"] = private
+    result["finalPrice"] = scalars["finalPrice"]
+    result["handlerPrice"] = scalars["handlerPrice"]
+    result["auctionPrice"] = scalars["auctionPrice"]
+    result["privateHandlerPrice"] = scalars["privateHandlerPrice"]
     result["adjustedMarketRange"] = {"min": None, "max": None}
-    result["salesChannels"] = {
-        "finalPrice": _bid_channel(
-            final,
-            "ChannelTeileauktion",
-            "Sum of the maximum bid on each part.",
-        ),
-        "handlerPrice": _bid_channel(
-            handler,
-            "ChannelHandler",
-            "Bid for the whole vehicle by a business buyer.",
-        ),
-        "auctionPrice": _channel(None, None, "", ""),
-        "privateHandlerPrice": _bid_channel(
-            private,
-            "ChannelPrivateHandler",
-            "Bid for the whole vehicle by an individual buyer.",
-        ),
-    }
+    result["salesChannels"] = channels
     products = result.get("products")
     if isinstance(products, list):
         result["products"] = [
@@ -456,11 +447,19 @@ def _coerce(value: Any, schema: dict[str, Any]) -> Any:
 
     kind = schema.get("type")
     types = set(kind) if isinstance(kind, list) else {kind}
-    if isinstance(value, dict) and "object" in types:
+    if "object" in types:
+        if isinstance(value, str) and schema.get("required") == ["field", "values"]:
+            note = value.strip()
+            return {"field": "document", "values": [note] if note else []}
+        if not isinstance(value, dict):
+            return value
         properties = schema.get("properties", {})
+        fields = value
+        if schema.get("additionalProperties") is False:
+            fields = {key: item for key, item in value.items() if key in properties}
         return {
             key: _coerce(item, properties[key]) if isinstance(properties.get(key), dict) else item
-            for key, item in value.items()
+            for key, item in fields.items()
         }
     if "array" in types:
         item_schema = schema.get("items")
@@ -489,6 +488,8 @@ def _coerce(value: Any, schema: dict[str, Any]) -> Any:
         parsed = _numeric_string(value)
         if parsed is not None:
             return parsed
+        if "null" in types:
+            return None
     if isinstance(value, str) and "string" in types:
         text = value.strip()
         if text == "" and "null" in types:
@@ -518,7 +519,13 @@ def _plain_number(value: float) -> str:
 
 
 def _numeric_string(value: str) -> int | float | None:
-    text = value.strip()
+    text = value.strip().replace(" ", "").replace("€", "")
+    if text.endswith("EUR"):
+        text = text[:-3]
+    if "," in text:
+        text = text.replace(".", "").replace(",", ".")
+    elif text.count(".") > 1:
+        text = text.replace(".", "")
     if re.fullmatch(r"-?\d+(?:\.\d+)?", text) is None:
         return None
     number = float(text)
@@ -533,22 +540,144 @@ def _number(value: Any) -> float | None:
     return float(value)
 
 
+_PARTS = "ChannelTeileauktion"
+_HANDLER = "ChannelHändlerankauf"
+_AUCTION = "ChannelFahrzeugauktion"
+_PRIVATE = "ChannelPrivatverkauf"
+_ESTIMATE = "Estimated achievable range. Not a guaranteed offer."
+_POLICY = "Approximate Parts Auction maximum from the Restwert band. Not a guaranteed offer."
+_BELOW = "Pricing policy not applicable. Restwert is below EUR 1000."
+
+
+def parts_auction_max(residual: float | None) -> tuple[float | None, str]:
+    """Return the Parts Auction maximum for a gross Restwert.
+
+    €1,000 through €10,000 uses 1.30, above €10,000 through €15,000 uses 1.25,
+    and above €15,000 uses 1.20. Below €1,000 the band is not applied.
+    """
+
+    if residual is None:
+        return None, ""
+    if residual < 1000:
+        return None, _BELOW
+    if residual <= 10000:
+        factor = 1.30
+    elif residual <= 15000:
+        factor = 1.25
+    else:
+        factor = 1.20
+    return round(residual * factor, 2), _POLICY
+
+
+def _gross_residual(prices: dict[str, Any]) -> tuple[float | None, bool]:
+    residual = _number(prices.get("residualPrice"))
+    if residual is not None:
+        return residual, False
+    replacement = _number(prices.get("replacementPrice"))
+    repair = _number(prices.get("repaircost"))
+    if replacement is None or repair is None or replacement < repair:
+        return None, False
+    return round(replacement - repair, 2), True
+
+
+def _pair(block: Any) -> tuple[float | None, float | None]:
+    if not isinstance(block, dict):
+        return None, None
+    low, high = _number(block.get("min")), _number(block.get("max"))
+    if low is not None and high is not None and low > high:
+        return high, low
+    return low, high
+
+
+def _with_scalar(
+    low: float | None,
+    high: float | None,
+    scalar: float | None,
+) -> tuple[float | None, float | None]:
+    if low is not None and high is not None:
+        return low, high
+    if scalar is None:
+        return low, high
+    if low is None and high is None:
+        return scalar, scalar
+    if low is None and high is not None:
+        return min(scalar, high), max(scalar, high)
+    if high is None and low is not None:
+        return min(low, scalar), max(low, scalar)
+    return low, high
+
+
+def _sales_channels(
+    result: dict[str, Any],
+    prices: dict[str, Any],
+    incoming: dict[str, Any],
+    residual: float | None,
+    *,
+    derived: bool,
+) -> tuple[dict[str, dict[str, float | str | None]], dict[str, float | None]]:
+    policy_max, policy_status = parts_auction_max(residual)
+    model_min, _model_max = _pair(incoming.get("finalPrice"))
+    if policy_max is not None and residual is not None:
+        chosen_min = residual
+        if model_min is not None and residual <= model_min <= policy_max:
+            chosen_min = model_min
+        status = policy_status
+        if derived:
+            status = (
+                "Restwert was not printed. residualPrice is replacement minus repair. " + status
+            )
+        final = _channel(chosen_min, policy_max, _PARTS, status)
+        final_amount: float | None = policy_max
+    elif residual is not None and residual < 1000:
+        low, high = _with_scalar(
+            *_pair(incoming.get("finalPrice")),
+            _number(result.get("finalPrice")),
+        )
+        if low is not None and high is not None and low >= residual:
+            final = _channel(low, high, _PARTS, policy_status)
+            final_amount = high
+        else:
+            final = _channel(None, None, _PARTS, policy_status)
+            final_amount = None
+    else:
+        final = _channel(None, None, _PARTS, "")
+        final_amount = None
+
+    def estimate(
+        name: str,
+        channel_name: str,
+    ) -> tuple[dict[str, float | str | None], float | None]:
+        scalar = _first_number(prices.get(name), result.get(name))
+        low, high = _with_scalar(*_pair(incoming.get(name)), scalar)
+        if low is None or high is None:
+            return _channel(None, None, channel_name, ""), None
+        return _channel(low, high, channel_name, _ESTIMATE), high
+
+    handler, handler_amount = estimate("handlerPrice", _HANDLER)
+    auction, auction_amount = estimate("auctionPrice", _AUCTION)
+    private, private_amount = estimate("privateHandlerPrice", _PRIVATE)
+    return (
+        {
+            "finalPrice": final,
+            "handlerPrice": handler,
+            "auctionPrice": auction,
+            "privateHandlerPrice": private,
+        },
+        {
+            "finalPrice": final_amount,
+            "handlerPrice": handler_amount,
+            "auctionPrice": auction_amount,
+            "privateHandlerPrice": private_amount,
+        },
+    )
+
+
 def _first_number(*values: Any) -> float | None:
     for value in values:
         number = _number(value)
         if number is not None:
             return number
     return None
-
-
-def _bid_channel(
-    amount: float | None,
-    channel: str,
-    status: str,
-) -> dict[str, float | str | None]:
-    if amount is None:
-        return _channel(None, None, "", "")
-    return _channel(amount, amount, channel, status)
 
 
 def _channel(

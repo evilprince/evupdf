@@ -38,15 +38,16 @@ def test_gutachten_instructions_refuse_catalog_and_invented_prices() -> None:
     catalog = "Do not query a parts catalog. When no OEM or ETN is printed, set OEM number to null."
     assert catalog in instructions
     assert "Do not expand equipment codes into a full vehicle inventory." in instructions
-    assert "Do not calculate a missing Restwert from replacement and repair." in instructions
     joined = " ".join(instructions)
-    assert "handlerPrice is the bid for the whole vehicle" in joined
-    assert "privateHandlerPrice is the bid for the whole vehicle" in joined
+    assert "ChannelTeileauktion" in joined
+    assert "ChannelHändlerankauf" in joined
+    assert "ChannelFahrzeugauktion" in joined
+    assert "ChannelPrivatverkauf" in joined
     assert "translation" not in GUTACHTEN_SCHEMA["properties"]
     assert "bildelsbasen" not in " ".join(instructions)
 
 
-def test_finish_keeps_printed_bids_and_does_not_price_from_restwert() -> None:
+def test_finish_applies_the_parts_auction_band_and_keeps_other_ranges() -> None:
     document = blank_gutachten()
     document["products"] = [
         {
@@ -59,8 +60,19 @@ def test_finish_keeps_printed_bids_and_does_not_price_from_restwert() -> None:
         }
     ]
     document["prices"]["residualPrice"] = 14850
-    document["prices"]["finalPrice"] = 4200
-    document["prices"]["handlerPrice"] = 999
+    document["salesChannels"]["finalPrice"]["min"] = 15000
+    document["salesChannels"]["handlerPrice"] = {
+        "min": 800,
+        "max": 1100,
+        "channel": "",
+        "status": "",
+    }
+    document["salesChannels"]["auctionPrice"] = {
+        "min": 900,
+        "max": 1400,
+        "channel": "",
+        "status": "",
+    }
     document["privateHandlerPrice"] = 750
 
     finished = finish_gutachten(document)
@@ -68,15 +80,19 @@ def test_finish_keeps_printed_bids_and_does_not_price_from_restwert() -> None:
     filled = [row for row in finished["PBCchecklist"] if row["status"] == "FILLED"]
 
     assert finished["totalPrice"] == 14850
-    assert finished["finalPrice"] == 4200
-    assert finished["prices"]["finalPrice"] == 4200
-    assert finished["handlerPrice"] == 999
+    assert finished["finalPrice"] == 18562.5
+    assert finished["prices"]["finalPrice"] == 18562.5
+    assert finished["handlerPrice"] == 1100
+    assert finished["auctionPrice"] == 1400
     assert finished["privateHandlerPrice"] == 750
-    assert finished["salesChannels"]["finalPrice"]["channel"] == "ChannelTeileauktion"
-    assert finished["salesChannels"]["finalPrice"]["max"] == 4200
-    assert finished["salesChannels"]["handlerPrice"]["channel"] == "ChannelHandler"
+    final = finished["salesChannels"]["finalPrice"]
+    assert final["channel"] == "ChannelTeileauktion"
+    assert final["min"] == 15000
+    assert final["max"] == 18562.5
+    assert finished["salesChannels"]["handlerPrice"]["channel"] == "ChannelHändlerankauf"
+    assert finished["salesChannels"]["auctionPrice"]["channel"] == "ChannelFahrzeugauktion"
+    assert finished["salesChannels"]["privateHandlerPrice"]["channel"] == "ChannelPrivatverkauf"
     assert finished["salesChannels"]["privateHandlerPrice"]["min"] == 750
-    assert finished["salesChannels"]["auctionPrice"]["min"] is None
     assert len(filled) == 1
     assert filled[0]["productCount"] == 1
     assert filled[0]["reason"] == "Front spoiler"
@@ -168,19 +184,37 @@ def test_short_category_name_is_stored_as_the_tag() -> None:
     assert filled[0]["reason"] == "Front spoiler"
 
 
-def test_missing_restwert_does_not_create_a_channel_price() -> None:
+def test_confidence_text_and_prose_contradiction_match_the_schema() -> None:
+    document = blank_gutachten()
+    document["validationMetadata"]["overallConfidence"] = " Moderate"
+    document["validationMetadata"]["contradictions"] = [
+        "contradictory net repair costs: 16575.50 EUR (page 3) and 15633.89 EUR (page 17)"
+    ]
+    document["prices"]["repaircost"] = "16.575,50"
+
+    finished = finish_gutachten(document)
+    validate_instance(finished, GUTACHTEN_SCHEMA)
+    row = finished["validationMetadata"]["contradictions"][0]
+
+    assert finished["validationMetadata"]["overallConfidence"] is None
+    assert row["field"] == "document"
+    assert "16575.50" in row["values"][0]
+    assert finished["prices"]["repaircost"] == 16575.5
+
+
+def test_missing_restwert_uses_replacement_minus_repair() -> None:
     document = blank_gutachten()
     document["prices"]["replacementPrice"] = 20000
     document["prices"]["repaircost"] = 1998.8
 
     finished = finish_gutachten(document)
 
-    assert finished["prices"]["residualPrice"] is None
-    assert finished["totalPrice"] is None
-    assert finished["finalPrice"] is None
-    assert finished["handlerPrice"] is None
-    assert finished["privateHandlerPrice"] is None
-    assert finished["salesChannels"]["finalPrice"]["status"] == ""
+    assert finished["prices"]["residualPrice"] == 18001.2
+    assert finished["totalPrice"] == 18001.2
+    assert finished["finalPrice"] == 21601.44
+    assert finished["salesChannels"]["finalPrice"]["min"] == 18001.2
+    assert finished["salesChannels"]["finalPrice"]["max"] == 21601.44
+    assert "replacement minus repair" in finished["salesChannels"]["finalPrice"]["status"]
 
 
 def test_extract_gutachten_sends_the_schema_to_inference(tmp_path: Path) -> None:

@@ -74,8 +74,11 @@ def test_json_property_matches_meta_shape() -> None:
     assert document["prices"]["replacementPrice"] == 18260
     assert document["prices"]["residualPrice"] == 14850
     assert document["totalPrice"] == 14850
-    assert document["finalPrice"] is None
-    assert document["salesChannels"]["finalPrice"]["min"] is None
+    assert document["finalPrice"] == 18562.5
+    assert document["salesChannels"]["finalPrice"]["min"] == 14850
+    assert document["salesChannels"]["finalPrice"]["max"] == 18562.5
+    assert document["salesChannels"]["finalPrice"]["channel"] == "ChannelTeileauktion"
+    assert document["salesChannels"]["handlerPrice"]["channel"] == "ChannelHändlerankauf"
     assert document["salesChannels"]["handlerPrice"]["min"] is None
     assert document["spareParts"][0]["dvn"] == "2931"
     assert document["spareParts"][0]["etn"] == "1E0 827 025D"
@@ -247,17 +250,19 @@ def test_two_vat_rates_keep_the_repair_rate() -> None:
         ("20.000,00", 24000),
     ],
 )
-def test_residual_does_not_set_a_bid_price(printed: str, expected: float | None) -> None:
+def test_residual_band_sets_the_parts_auction_maximum(printed: str, expected: float | None) -> None:
     _result, document = _appraisal(blocks=_money_row("Restwert (inkl. MwSt)", printed))
     channel = document["salesChannels"]["finalPrice"]
 
     assert document["prices"]["residualPrice"] == _printed_amount(printed)
-    assert document["finalPrice"] is None
-    assert document["handlerPrice"] is None
-    assert document["privateHandlerPrice"] is None
-    assert channel["min"] is None
-    assert channel["channel"] == ""
-    assert expected is None or isinstance(expected, (int, float))
+    assert document["finalPrice"] == expected
+    assert channel["max"] == expected
+    assert channel["channel"] == "ChannelTeileauktion"
+    if expected is None:
+        assert channel["min"] is None
+        assert "below EUR 1000" in channel["status"]
+    else:
+        assert channel["min"] == _printed_amount(printed)
 
 
 def test_amount_on_another_row_is_not_the_residual() -> None:

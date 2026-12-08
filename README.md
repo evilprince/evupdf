@@ -16,7 +16,7 @@ result.save_json("sample.json")
 print(result.text)
 ```
 
-Version 0.5.5 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. A page that is only an image is read with Tesseract when that program is installed. Embedded images are also saved when an output path is passed with the PDF. Structured extraction can call an existing Evuedit inference agent.
+Version 0.5.6 extracts digital PDFs and structures them from the layout. A wide gap or a colon becomes a key-value pair. Ruled lines, three or more aligned columns, or a heading over numeric rows become a table array. Parts invoices are classified from the printed column headers. No schema and no language model are required for that extraction. Pages with little or no native text are flagged because OCR may be needed. A page that is only an image is read with Tesseract when that program is installed. Embedded images are also saved when an output path is passed with the PDF. Structured extraction can call an existing Evuedit inference agent.
 
 **Owner:** Shubham Meena (`evaevilp`) — shubham.iit17@gmail.com
 
@@ -120,7 +120,7 @@ result = extractor.extract_structured(
 print(result.data)
 ```
 
-An autoparts Gutachten uses the English appraisal schema. The inference agent receives the pages and the appraisal rules. EvuPDF then fills the category checklist from the returned products. A parts-bid total, a business whole-vehicle bid, and an individual whole-vehicle bid are kept only when the appraisal prints them. A missing Restwert stays null. The call does not look up a parts catalog.
+An autoparts Gutachten uses the English appraisal schema. The inference agent receives the pages and the appraisal rules. EvuPDF then fills the category checklist from the returned products and sets the Parts Auction maximum from the printed Restwert band. The dealer, complete-vehicle auction, and private-buyer channels keep the estimated range from the reply. A missing Restwert stays null unless both the replacement value and the repair cost are printed. The call does not look up a parts catalog.
 
 ```python
 result = extractor.extract_gutachten("gutachten.pdf", session="gutachten-1")

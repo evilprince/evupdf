@@ -8,7 +8,7 @@ from evupdf import (
 
 
 def test_public_version_and_schema() -> None:
-    assert __version__ == "0.5.5"
+    assert __version__ == "0.5.6"
     assert __author__ == "Shubham Meena"
     assert __email__ == "shubham.iit17@gmail.com"
     assert SCHEMA_VERSION == "1.0"
