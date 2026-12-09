@@ -37,8 +37,9 @@ def test_gutachten_instructions_refuse_catalog_and_invented_prices() -> None:
     ]
     catalog = "Do not query a parts catalog. When no OEM or ETN is printed, set OEM number to null."
     assert catalog in instructions
-    assert "Do not expand equipment codes into a full vehicle inventory." in instructions
     joined = " ".join(instructions)
+    assert "Each printed name is one product." in joined
+    assert "Do not add a product that is not printed." in joined
     assert "ChannelTeileauktion" in joined
     assert "ChannelHändlerankauf" in joined
     assert "ChannelFahrzeugauktion" in joined

@@ -91,7 +91,7 @@ print(result.document.page_count)
 
 ## Gutachten
 
-`extract_gutachten()` sends the English appraisal schema and a fixed instruction list. The instructions tell the inference agent to copy printed values, to keep one Ersatzteile row per spare part, and to leave missing prices null. They refuse a parts-catalog lookup, a full vehicle inventory built from equipment codes, and a Restwert calculated from replacement minus repair.
+`extract_gutachten()` sends the English appraisal schema and a fixed instruction list. The instructions tell the inference agent to copy printed values, to keep one Ersatzteile row per spare part, and to leave missing prices null. They refuse a parts-catalog lookup and a product that is not printed. Each printed name in SERIEN-AUSSTATTUNG and SONDER-ZUBEHÖR is one product. When Restwert is missing and both replacement and repair are printed, residualPrice is replacement minus repair.
 
 EvuPDF checks the reply against the schema. It then replaces `PBCchecklist` from the returned `products`. `salesChannels.finalPrice` is the parts auction, channel `ChannelTeileauktion`. Its maximum is the gross Restwert times 1.30 up to €10,000, 1.25 above €10,000 through €15,000, and 1.20 above €15,000. €10,000 uses 1.30 and €15,000 uses 1.25. Below €1,000 that band is not applied. `handlerPrice` is `ChannelHändlerankauf`, `auctionPrice` is `ChannelFahrzeugauktion`, and `privateHandlerPrice` is `ChannelPrivatverkauf`. Those three keep the estimated minimum and maximum from the reply. There is no `translation` object.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.7 — 2026-12-09
+
+### Changed
+
+- The Gutachten prompt treats each printed name in SERIEN-AUSSTATTUNG and SONDER-ZUBEHÖR as one product. A name that is not printed is not added.
+
 ## 0.5.6 — 2026-12-08
 
 ### Changed

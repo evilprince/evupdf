@@ -1,11 +1,12 @@
 """English Gutachten schema sent to the Evuedit inference agent.
 
 The instructions keep the four structured-extraction rules and add the
-appraisal rules that can be checked. Catalog lookups, a full vehicle
-inventory, and estimated dealer prices are refused. ``translation`` is not
-part of this schema. After the reply is merged, EvuPDF fills the category
-checklist from ``products`` and applies the Parts Auction band to a gross
-Restwert. The other three channels keep the estimate returned by the model.
+appraisal rules that can be checked. Catalog lookups and products that are
+not printed are refused. Each printed equipment name is one product.
+``translation`` is not part of this schema. After the reply is merged,
+EvuPDF fills the category checklist from ``products`` and applies the Parts
+Auction band to a gross Restwert. The other three channels keep the estimate
+returned by the model.
 """
 
 from __future__ import annotations
@@ -28,9 +29,13 @@ GUTACHTEN_INSTRUCTIONS: tuple[str, ...] = (
     "spareParts are damaged parts printed in the Ersatzteile calculation, one entry per row.",
     "Keep a printed ETN character for character, including spaces.",
     "Labor, paint, and Nebenkosten rows are not spare parts.",
-    "products are undamaged physical parts the report lists by name.",
-    "Do not expand equipment codes into a full vehicle inventory.",
-    "A damaged part is not a product.",
+    "products are the printed names in SERIEN-AUSSTATTUNG and SONDER-ZUBEHÖR.",
+    "Split those lists on semicolons. Each printed name is one product.",
+    "Set Title to that name. Leave OEM number null when none is printed.",
+    "Do not add a product that is not printed. An empty missing or modified "
+    "equipment list adds nothing.",
+    "Set Product Base Category and Tag Category only when the name matches a schema category.",
+    "A damaged Ersatzteile row is a spare part, not a product.",
     "Do not query a parts catalog. When no OEM or ETN is printed, set OEM number to null.",
     "residualPrice is the gross Restwert. Leave it null when Restwert is not printed "
     "and replacement or repair cost is also missing.",
