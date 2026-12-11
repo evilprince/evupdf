@@ -128,14 +128,16 @@ class PDFExtractor:
     ) -> StructuredExtraction:
         """Extract ``path`` and fill ``schema`` through the Evuedit planner.
 
-        ``extract`` still runs locally. The planner call happens only after
-        that result exists. A server set with ``config(server_url, server_token)``
-        is used first. Otherwise the client is built from ``EVUEDIT_SERVER_URL``
-        and ``EVUEDIT_CLIENT_TOKEN``.
+        ``extract`` still runs locally. A server set with
+        ``config(server_url, server_token)`` is used first. Otherwise the
+        client is built from ``EVUEDIT_SERVER_URL`` and ``EVUEDIT_CLIENT_TOKEN``.
+        The published client sends a short ``plan`` to select the text tool.
+        Page text goes to ``extract_structured_pages``, which chunks it under
+        the server prompt limit.
 
-        The returned document is the local extraction. ``data`` is the
-        planner output after it matched ``schema``. Printed text is sent as
-        document content, not as instructions.
+        The returned document is the local extraction. ``data`` is the merged
+        extraction after it matched ``schema``. Printed text is sent as page
+        text, not as the plan query.
 
         Raises:
             AgentConfigurationError: The session, query limit, or agent
@@ -192,8 +194,10 @@ class PDFExtractor:
         """Extract an autoparts Gutachten and fill the English appraisal schema.
 
         ``extract`` still runs locally, including one row per printed
-        Ersatzteile part. The inference agent then receives those pages with
-        the Gutachten instructions. EvuPDF does not call a parts catalog.
+        Ersatzteile part. A short plan selects the inference text tool. The
+        pages and the Gutachten instructions then go to
+        ``extract_structured_pages``, which chunks the text under the server
+        prompt limit. EvuPDF does not call a parts catalog.
         Missing prices stay null. The category checklist is applied after the
         reply. A printed gross Restwert sets the Parts Auction maximum from the
         Sahelo band, and the other three channels keep the estimated range.

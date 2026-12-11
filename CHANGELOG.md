@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.8 — 2026-12-11
+
+### Changed
+
+- Structured extraction requires `evuedit-client` 0.1.7.
+- A Gutachten or other structured extraction sends a short `plan()` request to select the inference text tool. The page text goes to `extract_structured_pages()`, which chunks it under the 32,000-character prompt limit.
+- `validationMetadata.overallConfidence` may be omitted. A value that is present must still be a number or null.
+
 ## 0.5.7 — 2026-12-09
 
 ### Changed

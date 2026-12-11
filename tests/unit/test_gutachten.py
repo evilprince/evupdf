@@ -185,6 +185,18 @@ def test_short_category_name_is_stored_as_the_tag() -> None:
     assert filled[0]["reason"] == "Front spoiler"
 
 
+def test_missing_overall_confidence_is_accepted() -> None:
+    document = blank_gutachten()
+    del document["validationMetadata"]["overallConfidence"]
+
+    finished = finish_gutachten(document)
+    validate_instance(finished, GUTACHTEN_SCHEMA)
+
+    assert "overallConfidence" not in finished["validationMetadata"]
+    required = GUTACHTEN_SCHEMA["properties"]["validationMetadata"]["required"]
+    assert "overallConfidence" not in required
+
+
 def test_confidence_text_and_prose_contradiction_match_the_schema() -> None:
     document = blank_gutachten()
     document["validationMetadata"]["overallConfidence"] = " Moderate"

@@ -12,17 +12,23 @@ import io
 import json
 import os
 import zipfile
+from collections.abc import Mapping, Sequence
 from typing import Any, NoReturn, Protocol, cast
 from urllib.parse import urlsplit
 
 from evupdf.exceptions import AgentConfigurationError, AgentConnectionError, AgentResponseError
 from evupdf.models.agent import AgentReply
+from evupdf.models.extraction import ExtractionResult
 
 _DEFAULT_TIMEOUT_SECONDS = 180.0
 _JOB_TIMEOUT_SECONDS = 600.0
 _AGENT = "inference"
 _TEXT_MODULE = "evuinference"
 _TEXT_CAPABILITY = "generate_text"
+_TOOL_QUERY = (
+    "Select the evuinference generate_text tool for structured extraction. "
+    "Do not include document text in this plan."
+)
 
 
 class _PlanClient(Protocol):
@@ -104,6 +110,59 @@ class EvueditClient:
             result = {**result, "output": self._generate_text(arguments)}
         return _reply(result)
 
+    def extract_document(
+        self,
+        document: ExtractionResult,
+        schema: Mapping[str, Any],
+        *,
+        session: str | None = None,
+        instructions: Sequence[str] | None = None,
+    ) -> tuple[AgentReply, dict[str, Any]]:
+        """Select the text tool with a short plan, then extract the pages.
+
+        ``plan`` receives only the tool-selection query. Page text is passed to
+        ``extract_structured_pages``, which chunks it under the server prompt
+        limit and merges the chunk data.
+        """
+
+        connection = self._connection()
+        planned = self._call(
+            lambda: connection.plan(
+                _TOOL_QUERY,
+                session=session,
+                agent=_AGENT,
+                timeout=self._timeout,
+            )
+        )
+        if not isinstance(planned, dict):
+            raise AgentResponseError("Planner result did not include text output")
+        result: dict[str, Any] = planned
+        _require_text_tool(result)
+        extract = getattr(connection, "extract_structured_pages", None)
+        if extract is None:
+            raise AgentResponseError("The Evuedit client cannot extract document pages")
+        pages = [
+            {"page": page.page_number, "text": page.text}
+            for page in document.pages
+            if page.text.strip()
+        ]
+        try:
+            extracted = extract(
+                pages,
+                _schema_for_extraction(schema, instructions),
+                job_timeout=_JOB_TIMEOUT_SECONDS,
+            )
+        except TimeoutError as exc:
+            message = _connection_message(exc, self._token, timed_out=True)
+            raise AgentConnectionError(message) from exc
+        except OSError as exc:
+            raise AgentConnectionError(_connection_message(exc, self._token)) from exc
+        except (RuntimeError, ValueError) as exc:
+            raise AgentResponseError(_public_detail(exc, self._token)) from exc
+        if not isinstance(extracted, dict) or not isinstance(extracted.get("data"), dict):
+            raise AgentResponseError("Document extraction did not return structured data")
+        return _reply(result), extracted
+
     def _call(self, action: Any) -> Any:
         try:
             return action()
@@ -156,6 +215,24 @@ def _published_client(base_url: str, token: str, timeout: float) -> _PlanClient:
 
     published = PublishedEvueditClient(base_url=base_url, token=token, timeout=timeout)
     return cast(_PlanClient, published)
+
+
+def _require_text_tool(result: dict[str, Any]) -> None:
+    steps = result.get("steps")
+    if not isinstance(steps, list) or not steps:
+        return
+    if _text_job_arguments(result) is None:
+        raise AgentResponseError("The plan did not select the inference text tool")
+
+
+def _schema_for_extraction(
+    schema: Mapping[str, Any],
+    instructions: Sequence[str] | None,
+) -> dict[str, Any]:
+    described = dict(schema)
+    if instructions:
+        described["description"] = " ".join(instructions)
+    return described
 
 
 def _text_job_arguments(result: dict[str, Any]) -> dict[str, Any] | None:

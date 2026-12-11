@@ -2,7 +2,7 @@
 
 Structured extraction is optional. `PDFExtractor.extract()` does not read agent settings and does not open a network connection. `extract_structured()` sends the raw pages to an existing Evuedit planner and validates the text it returns.
 
-The connection is the published `evuedit-client` 0.1.2 package. EvuPDF calls `plan(query, agent="inference")`. When that plan suggests the `evuinference` `generate_text` job, EvuPDF submits that job with no file, waits for it, and reads the text file it writes. Image and video jobs are not submitted.
+The connection is the published `evuedit-client` 0.1.7 package. EvuPDF sends a short `plan(query, agent="inference")` to select the `evuinference` `generate_text` tool. The document pages are not in that plan. They go to `extract_structured_pages()`, which chunks the text under the 32,000-character prompt limit, runs one inference job per chunk, and merges the data. Image and video jobs are not submitted.
 
 ## Connection
 
@@ -66,9 +66,9 @@ A flat schema such as `{"invoice_number": "string", "issued": "date"}` becomes a
 
 ## Chunks
 
-The default query limit is 368,640 characters. That is the Qwen2.5 full context of 131,072 tokens, minus 8,192 tokens for the reply, at 3 characters per token. Pages are packed in order into queries that fit. A single page that does not fit raises `DocumentTooLargeError`; the page text is not cut down. The server has to be running with that 128K window. The shipped model config is 32,768 tokens until YaRN is enabled.
+`plan()` stays short so the tool schemas and the request fit in the server's 32,000-character prompt. `extract_structured_pages()` splits the page text into chunks that fit with the schema, runs `evuinference` `generate_text` for each chunk, and merges the objects. A later chunk can fill a null field. Two different present values stay on `conflicts`. For `extract_structured()`, that disagreement raises `SchemaValidationError`. `extract_gutachten()` keeps the first value, lists it under `validationMetadata.contradictions`, and still returns the appraisal. The local extraction remains available on the returned `document` when validation succeeds.
 
-Each chunk is a separate `plan` call. The caller session is reused when one was provided. Null fields can be filled by a later chunk. For `extract_structured()`, two different present values raise `SchemaValidationError` and keep both values on `conflicts`. `extract_gutachten()` keeps the first value, lists the disagreement under `validationMetadata.contradictions`, and still returns the appraisal. A number and the same number written as text count as one value. The local extraction remains available on the returned `document` when validation succeeds.
+A caller that passes its own agent still receives one `plan` query per chunk, packed to the 368,640-character limit. A single page that does not fit that limit raises `DocumentTooLargeError`.
 
 ## Call
 

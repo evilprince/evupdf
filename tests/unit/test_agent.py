@@ -602,3 +602,88 @@ def test_closed_port_reports_a_connection_error_without_the_token() -> None:
         client.plan(None, '{"ok": true}')
 
     assert "secret-token" not in str(caught.value)
+
+
+class _PageClient:
+    def __init__(self, result: dict[str, Any]) -> None:
+        self.result = result
+        self.plan_query = ""
+        self.pages: list[dict[str, Any]] = []
+        self.schema: dict[str, Any] = {}
+
+    def plan(
+        self,
+        query: str,
+        *,
+        session: str | None = None,
+        agent: str | None = None,
+        timeout: float = 180.0,
+    ) -> dict[str, Any]:
+        del session, agent, timeout
+        self.plan_query = query
+        return self.result
+
+    def extract_structured_pages(
+        self,
+        pages: list[dict[str, Any]],
+        schema: dict[str, Any],
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        del kwargs
+        self.pages = list(pages)
+        self.schema = schema
+        return {
+            "data": {"Manufacturer": "BMW"},
+            "evidence": [],
+            "conflicts": [],
+            "chunks": [{"chunk": 1, "pageStart": 1, "pageEnd": 1}],
+        }
+
+
+def test_large_document_uses_a_short_plan_and_page_extraction() -> None:
+    published = _PageClient(
+        {
+            "requestId": "req-1",
+            "output": "evuinference generate_text",
+            "steps": [
+                {"module": "evuinference", "arguments": {"capability": "generate_text"}},
+            ],
+        }
+    )
+    client = EvueditClient(base_url="http://127.0.0.1:8080", token="secret-token", client=published)
+    page_text = "Fabrikat BMW " * 40
+
+    result = run_structured_extraction(
+        _document(page_text),
+        {"Manufacturer": "string"},
+        client=client,
+        session="one-pdf",
+        instructions=("Copy the printed manufacturer.",),
+    )
+
+    assert "Fabrikat BMW" not in published.plan_query
+    assert "document text" in published.plan_query
+    assert published.pages == [{"page": 1, "text": page_text}]
+    assert published.schema["description"] == "Copy the printed manufacturer."
+    assert result.data == {"Manufacturer": "BMW"}
+    assert result.validation.chunk_count == 1
+
+
+def test_page_extraction_stops_when_the_plan_selects_another_tool() -> None:
+    published = _PageClient(
+        {
+            "requestId": "req-1",
+            "output": "image",
+            "steps": [{"module": "evuimage", "arguments": {"capability": "generate_image"}}],
+        }
+    )
+    client = EvueditClient(base_url="http://127.0.0.1:8080", token="secret-token", client=published)
+
+    with pytest.raises(AgentResponseError, match="inference text tool"):
+        run_structured_extraction(
+            _document("Fabrikat BMW"),
+            {"Manufacturer": "string"},
+            client=client,
+        )
+
+    assert published.pages == []

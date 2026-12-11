@@ -177,12 +177,12 @@ def _num() -> dict[str, Any]:
     return {"type": ["number", "null"]}
 
 
-def _obj(properties: dict[str, Any]) -> dict[str, Any]:
+def _obj(properties: dict[str, Any], *, optional: tuple[str, ...] = ()) -> dict[str, Any]:
     return {
         "type": "object",
         "additionalProperties": False,
         "properties": properties,
-        "required": list(properties),
+        "required": [key for key in properties if key not in optional],
     }
 
 
@@ -333,7 +333,8 @@ _VALIDATION = _obj(
                 "additionalProperties": False,
             },
         },
-    }
+    },
+    optional=("overallConfidence",),
 )
 
 GUTACHTEN_SCHEMA: dict[str, Any] = _obj(
